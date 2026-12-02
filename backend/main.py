@@ -259,11 +259,17 @@ migrate_load_location_columns()
 def migrate_identity_number_columns():
     from sqlalchemy import inspect, text
     existing = {c["name"] for c in inspect(engine).get_columns("mutx_identity_documents")}
+    # PostgreSQL BYTEA, SQLite BLOB: ikkala bazada ham mos binary tur.
+    binary_type = "BYTEA" if engine.dialect.name == "postgresql" else "BLOB"
     with engine.begin() as connection:
         if "encrypted_jshshir" not in existing:
-            connection.execute(text("ALTER TABLE mutx_identity_documents ADD COLUMN encrypted_jshshir BLOB"))
+            connection.execute(text(
+                f"ALTER TABLE mutx_identity_documents ADD COLUMN encrypted_jshshir {binary_type}"
+            ))
         if "encrypted_document_number" not in existing:
-            connection.execute(text("ALTER TABLE mutx_identity_documents ADD COLUMN encrypted_document_number BLOB"))
+            connection.execute(text(
+                f"ALTER TABLE mutx_identity_documents ADD COLUMN encrypted_document_number {binary_type}"
+            ))
 
 migrate_identity_number_columns()
 
@@ -459,7 +465,7 @@ app.add_middleware(
     allow_origins=ALLOWED_ORIGINS,
     # Permit the production YUKNOVA apex/www subdomains even if the browser
     # reaches the site through a redirect or an additional first-party subdomain.
-    allow_origin_regex=r"^https://([a-z0-9-]+\\.)*yuknova\\.uz$",
+    allow_origin_regex=r"^https://([a-z0-9-]+\.)*yuknova\.uz$",
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -742,11 +748,11 @@ async def submit_identity_document(
         raise HTTPException(status_code=400, detail="Hujjat turi ID karta yoki pasport bo'lishi kerak")
     if consent is not True:
         raise HTTPException(status_code=400, detail="Hujjatlarni qayta ishlashga rozilik talab qilinadi")
-    normalized_jshshir = re.sub(r"\\D", "", jshshir or "")
-    normalized_document_number = re.sub(r"\\s+", "", (document_number or "").upper())
-    if not re.fullmatch(r"\\d{14}", normalized_jshshir):
+    normalized_jshshir = re.sub(r"\D", "", jshshir or "")
+    normalized_document_number = re.sub(r"\s+", "", (document_number or "").upper())
+    if not re.fullmatch(r"\d{14}", normalized_jshshir):
         raise HTTPException(status_code=400, detail="JShShIR 14 ta raqamdan iborat bo'lishi kerak")
-    if not re.fullmatch(r"[A-Z]{2}\\d{7}", normalized_document_number):
+    if not re.fullmatch(r"[A-Z]{2}\d{7}", normalized_document_number):
         raise HTTPException(status_code=400, detail="Hujjat seriyasi va raqami 2 ta lotin harfi va 7 ta raqam bo'lishi kerak")
     if document_cipher is None:
         raise HTTPException(status_code=503, detail="Hujjatlarni shifrlash kaliti serverda sozlanmagan")
