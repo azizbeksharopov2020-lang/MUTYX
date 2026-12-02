@@ -175,17 +175,10 @@ header{backdrop-filter:blur(8px)}
                 </label>
             </div>
 
-            <div class="form-group" id="telegramVerifyPanel">
-                <label>Ro‘yxatdan o‘tishni Telegram kodi bilan tasdiqlash</label>
-                <div id="telegramCodeArea" hidden>
-                    <p class="telegram-help">Telegram botda /start ni bosing, telefon kontaktingizni ulashing. Bot yuborgan 6 xonali kodni shu yerga kiriting.</p>
-                    <input type="text" id="telegramCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 xonali tasdiqlash kodi">
-                    <button type="button" id="verifyTelegramCode" class="telegram-action">Kodni tasdiqlash va hisob yaratish</button>
-                </div>
-                <div id="telegramStatus" class="telegram-help" aria-live="polite"></div>
+            
             </div>
 
-            <button type="submit" id="registerSubmit">Ro‘yxatdan o‘tish va Telegram kodini olish</button>
+            <button type="submit" id="registerSubmit">Ro‘yxatdan o‘tish</button>
 
             <div class="notice" id="notice"></div>
 
@@ -215,72 +208,14 @@ function normalizeUzPhone(value){
 }
 const phoneInput=document.getElementById("phone");
 phoneInput.addEventListener("blur",()=>{const normalized=normalizeUzPhone(phoneInput.value);if(normalized)phoneInput.value=normalized;});
-let telegramChallenge=null, telegramVerificationToken=null, pendingRegistration=null;
-const telegramStatus=document.getElementById("telegramStatus");
-const telegramCodeArea=document.getElementById("telegramCodeArea");
-const verifyTelegramCode=document.getElementById("verifyTelegramCode");
 const registerSubmit=document.getElementById("registerSubmit");
-function showTelegramStatus(message,ok=false){telegramStatus.textContent=message;telegramStatus.style.color=ok?"#167344":"#a12525";}
-function collectRegistration(){
- const password=document.getElementById("password").value;
- if(password.length<8) throw new Error("Parol kamida 8 ta belgidan iborat bo‘lsin.");
- if(password!==document.getElementById("confirmPassword").value) throw new Error("Parollar bir xil emas.");
- const roles=Array.from(document.querySelectorAll('input[name="role"]:checked')).map(x=>x.value);
- if(!roles.length) throw new Error("Kamida bitta rolni tanlang.");
- const phone=normalizeUzPhone(phoneInput.value);
- if(!phone) throw new Error("Telefon raqamni +998901234567 ko‘rinishida kiriting.");
- phoneInput.value=phone;
- return {full_name:document.getElementById("fullname").value.trim(),phone,password,roles};
-}
-async function createAccount(){
- const payload={...pendingRegistration,verification_token:telegramVerificationToken};
- const response=await fetch(API+"/register",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
- const data=await response.json();
- if(!response.ok) throw new Error(data.detail||"Ro‘yxatdan o‘tishda xato.");
- localStorage.setItem("mutx_token",data.token);
- showTelegramStatus("Hisob yaratildi. Kabinet ochilmoqda...",true);
- setTimeout(()=>{location.href=pendingRegistration.roles.includes("owner")?"owner.html":"driver.html";},700);
-}
-verifyTelegramCode.addEventListener("click",async()=>{
- if(!telegramChallenge||!pendingRegistration){showTelegramStatus("Avval barcha ma’lumotlarni to‘ldirib, ro‘yxatdan o‘tishni boshlang.");return;}
- const code=document.getElementById("telegramCode").value.trim();
- if(!/^[0-9]{6}$/.test(code)){showTelegramStatus("6 xonali kodni kiriting.");return;}
- verifyTelegramCode.disabled=true;showTelegramStatus("Kod tekshirilmoqda...",true);
- try{
-  const response=await fetch(API+"/telegram/register/verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({challenge_id:telegramChallenge.id,phone:telegramChallenge.phone,code})});
-  const data=await response.json();if(!response.ok)throw new Error(data.detail||"Kod noto‘g‘ri.");
-  telegramVerificationToken=data.verification_token;
-  showTelegramStatus("Kod to‘g‘ri. Hisob yaratilmoqda...",true);
-  await createAccount();
- }catch(error){showTelegramStatus(error.message||"Kodni tekshirishda xato.");verifyTelegramCode.disabled=false;}
-});
-document.querySelectorAll(".toggle-password").forEach(button=>{
- button.addEventListener("click",()=>{
-  const field=document.getElementById(button.dataset.target),visible=field.type==="password";
-  field.type=visible?"text":"password";button.textContent=visible?"🙈":"👁";
-  button.setAttribute("aria-label",visible?"Parolni yashirish":"Parolni ko‘rsatish");
-  button.setAttribute("aria-pressed",String(visible));
- });
-});
-form.addEventListener("submit",async(event)=>{
- event.preventDefault();notice.style.display="block";notice.className="notice";
- try{pendingRegistration=collectRegistration();}catch(error){notice.classList.add("error");notice.textContent=error.message;return;}
- registerSubmit.disabled=true;registerSubmit.textContent="Telegram kodi so‘ralmoqda...";
- showTelegramStatus("Telegram tasdiqlashi boshlanmoqda...",true);
- try{
-  const response=await fetch(API+"/telegram/register/start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({phone:pendingRegistration.phone})});
-  const data=await response.json();if(!response.ok)throw new Error(data.detail||"Telegram kodini yuborishda xato.");
-  telegramChallenge={id:data.challenge_id,phone:pendingRegistration.phone};
-  telegramCodeArea.hidden=false;
-  registerSubmit.textContent="Telegram ilovasiga o‘tish";registerSubmit.disabled=false;
-  showTelegramStatus("Telegram botda /start ni bosing va o‘zingizning telefon kontaktingizni ulashing. Bot yuborgan kodni shu sahifaga kiriting.",true);
-  const opened=window.open(data.telegram_url,"_blank");
-  if(!opened) location.href=data.telegram_url;
- }catch(error){showTelegramStatus(error.message||"Server bilan aloqa yo‘q.");registerSubmit.disabled=false;registerSubmit.textContent="Qayta urinish";}
-});
-
+function normalizeUzPhone(value){let digits=String(value||"").replace(/\D/g,"");if(digits.length===9)digits="998"+digits;return digits.length===12&&digits.startsWith("998")?"+"+digits:null;}
+const phoneInput=document.getElementById("phone");phoneInput.addEventListener("blur",()=>{const n=normalizeUzPhone(phoneInput.value);if(n)phoneInput.value=n;});
+function collectRegistration(){const password=document.getElementById("password").value;if(password.length<8)throw new Error("Parol kamida 8 ta belgidan iborat bo‘lsin.");if(password!==document.getElementById("confirmPassword").value)throw new Error("Parollar bir xil emas.");const roles=Array.from(document.querySelectorAll('input[name="role"]:checked')).map(x=>x.value);if(!roles.length)throw new Error("Kamida bitta rolni tanlang.");const phone=normalizeUzPhone(phoneInput.value);if(!phone)throw new Error("Telefon raqamni +998901234567 ko‘rinishida kiriting.");phoneInput.value=phone;return {full_name:document.getElementById("fullname").value.trim(),phone,password,roles};}
+document.querySelectorAll(".toggle-password").forEach(button=>{button.addEventListener("click",()=>{const field=document.getElementById(button.dataset.target),visible=field.type==="password";field.type=visible?"text":"password";button.textContent=visible?"🙈":"👁";button.setAttribute("aria-label",visible?"Parolni yashirish":"Parolni ko‘rsatish");button.setAttribute("aria-pressed",String(visible));});});
+form.addEventListener("submit",async(event)=>{event.preventDefault();notice.style.display="block";notice.className="notice";let payload;try{payload=collectRegistration();}catch(error){notice.classList.add("error");notice.textContent=error.message;return;}registerSubmit.disabled=true;registerSubmit.textContent="Hisob yaratilmoqda...";try{const response=await fetch(API+"/register",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const data=await response.json();if(!response.ok)throw new Error(data.detail||"Ro‘yxatdan o‘tishda xato.");localStorage.setItem("mutx_token",data.token);notice.classList.add("success");notice.textContent="Hisob yaratildi. Telefon raqami hozircha tasdiqlanmagan.";setTimeout(()=>{location.href=payload.roles.includes("owner")?"owner.html":"driver.html";},700);}catch(error){notice.classList.add("error");notice.textContent=error.message||"Server bilan aloqa yo‘q.";registerSubmit.disabled=false;registerSubmit.textContent="Ro‘yxatdan o‘tish";}});
 </script>
 
-<script src="i18n.js?v=telegram-otp-1"></script>
+<script src="i18n.js?v=telegram-disabled-1"></script>
 </body>
 </html>           
