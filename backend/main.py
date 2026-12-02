@@ -976,6 +976,7 @@ class LoginIn(BaseModel):
 
 
 # Telegram OTP polling; bot token is read only from server environment.
+TELEGRAM_BOT_ENABLED = os.getenv("TELEGRAM_BOT_ENABLED", "false").strip().lower() == "true"
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
 TELEGRAM_BOT_USERNAME = os.getenv("TELEGRAM_BOT_USERNAME", "YUKNOVA_verify_bot").strip().lstrip("@")
 _telegram_offset = 0
@@ -1075,7 +1076,7 @@ def _telegram_poll_loop():
 @app.on_event("startup")
 def start_telegram_polling():
     global _telegram_thread_started
-    if TELEGRAM_BOT_TOKEN and not _telegram_thread_started:
+    if TELEGRAM_BOT_ENABLED and TELEGRAM_BOT_TOKEN and not _telegram_thread_started:
         try:
             _tg_call("deleteWebhook", {"drop_pending_updates": False}, timeout=10)
         except Exception:
@@ -1096,8 +1097,8 @@ def telegram_register_start(data: TelegramStartIn, db: Session = Depends(get_db)
     phone = data.phone.strip()
     if not PHONE_RE.fullmatch(phone):
         raise HTTPException(status_code=400, detail="Telefon raqam +998 formatida bo'lishi kerak")
-    if not TELEGRAM_BOT_TOKEN:
-        raise HTTPException(status_code=503, detail="Telegram bot hali serverga ulanmagan")
+    if not TELEGRAM_BOT_ENABLED or not TELEGRAM_BOT_TOKEN:
+        raise HTTPException(status_code=503, detail="Telegram tasdiqlashi hozircha vaqtincha o‘chirilgan")
     if db.scalar(select(User).where(User.phone == phone)):
         raise HTTPException(status_code=409, detail="Bu telefon raqam allaqachon ro'yxatdan o'tgan")
     for item in db.scalars(select(TelegramRegistration).where(TelegramRegistration.phone == phone)):
@@ -1156,25 +1157,27 @@ def register(data: RegisterIn, db: Session = Depends(get_db)):
 
     if db.scalar(select(User).where(User.phone == phone)):
         raise HTTPException(status_code=409, detail="Bu telefon raqam allaqachon ro'yxatdan o'tgan")
-    if not data.verification_token:
-        raise HTTPException(status_code=403, detail="Avval Telegram orqali telefon raqamingizni tasdiqlang")
-    ticket_hash = hashlib.sha256(data.verification_token.encode()).hexdigest()
-    pending = db.scalar(select(TelegramRegistration).where(
-        TelegramRegistration.phone == phone,
-        TelegramRegistration.verified_token_hash == ticket_hash,
-    ))
-    if not pending or not pending.verified_until:
-        raise HTTPException(status_code=403, detail="Telegram tasdiqlashi topilmadi. Qayta tasdiqlang")
-    verified_until = pending.verified_until if pending.verified_until.tzinfo else pending.verified_until.replace(tzinfo=timezone.utc)
-    if verified_until < utcnow():
-        raise HTTPException(status_code=403, detail="Tasdiqlash muddati tugadi. Qayta tasdiqlang")
+    pending = None
+    phone_verified = False
+    if data.verification_token:
+        ticket_hash = hashlib.sha256(data.verification_token.encode()).hexdigest()
+        pending = db.scalar(select(TelegramRegistration).where(
+            TelegramRegistration.phone == phone,
+            TelegramRegistration.verified_token_hash == ticket_hash,
+        ))
+        if not pending or not pending.verified_until:
+            raise HTTPException(status_code=403, detail="Telegram tasdiqlashi topilmadi. Qayta tasdiqlang")
+        verified_until = pending.verified_until if pending.verified_until.tzinfo else pending.verified_until.replace(tzinfo=timezone.utc)
+        if verified_until < utcnow():
+            raise HTTPException(status_code=403, detail="Telegram tasdiqlash muddati tugadi. Qayta tasdiqlang")
+        phone_verified = True
 
     user = User(
         full_name=full_name,
         phone=phone,
         password_hash=hash_password(data.password),
         roles=",".join(roles),
-        verified=True,
+        verified=phone_verified,
     )
     db.add(user)
     try:
@@ -1183,8 +1186,9 @@ def register(data: RegisterIn, db: Session = Depends(get_db)):
         db.rollback()
         raise HTTPException(status_code=409, detail="Bu telefon raqam allaqachon ro'yxatdan o'tgan")
 
-    db.delete(pending)
-    db.commit()
+    if pending is not None:
+        db.delete(pending)
+        db.commit()
     return {
         "success": True,
         "message": "YUKNOVA hisobingiz yaratildi",
