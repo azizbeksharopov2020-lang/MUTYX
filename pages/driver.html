@@ -276,7 +276,7 @@ function drawLoads(id,items,available){
      if(lat==null||lng==null)return;
      const a=document.createElement("a");
      a.href="https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(lat+","+lng)+"&travelmode=driving"+(avoid?"&avoid="+avoid:"");
-     a.target="_blank";a.rel="noopener noreferrer";a.textContent=label;
+     a.target="_blank";a.rel="noopener noreferrer";a.textContent=label+" — Navigator’da borish";
      a.style.display="inline-block";a.style.margin="8px 12px 4px 0";a.style.fontWeight="800";a.style.color="#1769bd";
      navBox.appendChild(a);
     };
