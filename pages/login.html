@@ -165,7 +165,7 @@ document.getElementById("loginForm").addEventListener("submit", async (event) =>
     if (!response.ok) throw new Error(data.detail || "Kirish amalga oshmadi.");
     localStorage.setItem("mutx_token", data.token);
     message.textContent = "Tizimga muvaffaqiyatli kirdingiz.";
-    setTimeout(async()=>{try{const me=await fetch(API+"/me",{headers:{Authorization:"Bearer "+data.token}});const user=await me.json();const roles=user.roles||[];location.href=roles.includes("owner")?"owner.html":roles.includes("driver")?"driver.html":"owner.html";}catch(e){location.href="owner.html";}},500);
+    setTimeout(async()=>{const auth={Authorization:"Bearer "+data.token};try{const admin=await fetch(API+"/admin/me",{headers:auth});if(admin.ok){const a=await admin.json();location.href=a.role==="superadmin"?"superadmin.html":"admin.html";return;}}catch(e){}try{const me=await fetch(API+"/me",{headers:auth});const user=await me.json();const roles=user.roles||[];location.href=roles.includes("owner")?"owner.html":roles.includes("driver")?"driver.html":"owner.html";}catch(e){location.href="owner.html";}},300);
   } catch (error) { message.textContent = error.message || "Server bilan aloqa yo‘q."; }
   finally { btn.disabled = false; btn.textContent = "Kirish"; }
 });
