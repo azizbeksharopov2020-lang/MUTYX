@@ -55,6 +55,38 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--yn-blue)!im
 header{backdrop-filter:blur(8px)}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
+<style id="yuknova-admin-dashboard">
+:root{--ad-ink:#14243b;--ad-muted:#718198;--ad-line:#e5edf6;--ad-blue:#2479e8;--ad-navy:#0b1e38;--ad-bg:#f3f7fc}
+*{box-sizing:border-box}
+body{background:radial-gradient(circle at 4% 0%,#e0efff 0,transparent 28%),radial-gradient(circle at 96% 8%,#dff8f4 0,transparent 24%),var(--ad-bg)!important;color:var(--ad-ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+header{position:sticky;top:0;z-index:20;min-height:72px;padding:14px clamp(16px,5vw,72px)!important;background:rgba(8,27,52,.96)!important;backdrop-filter:blur(16px);display:flex;gap:18px;align-items:center;justify-content:space-between;border:0!important}
+header b{font-size:15px;letter-spacing:1.5px;font-weight:900}
+header a{display:inline-flex;align-items:center;padding:9px 14px;border:1px solid #ffffff35;border-radius:11px;color:#d9efff!important;text-decoration:none;background:#ffffff0d}
+main{max-width:1240px!important;margin:30px auto 64px!important;padding:0 22px!important;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+main>.card{margin:0!important;padding:24px!important;border:1px solid rgba(220,231,243,.95)!important;border-radius:20px!important;background:rgba(255,255,255,.94)!important;box-shadow:0 10px 30px rgba(20,52,89,.06)!important;min-width:0}
+main>.card:first-child{grid-column:1/-1;background:linear-gradient(120deg,#0b1e38,#123c69 68%,#11618b)!important;color:#fff!important;padding:28px!important;display:flex;align-items:center;justify-content:space-between;gap:20px}
+main>.card:first-child h2{font-size:clamp(22px,3vw,30px);letter-spacing:-.6px;margin:0 0 5px}
+main>.card:first-child p{margin:0;color:#c5d9ed!important;font-size:13px}
+main>.card:first-child button{margin:0 0 0 8px!important;background:#ffffff17!important;border:1px solid #ffffff40!important;box-shadow:none!important}
+main>.card h3{font-size:17px;letter-spacing:-.2px;margin:0 0 14px;color:#183451}
+main>.card .muted{color:var(--ad-muted)!important;font-size:13px}
+button{border-radius:11px!important;padding:10px 15px!important;font-size:13px!important;box-shadow:0 4px 10px #1c70c51a!important}
+input{min-height:43px;padding:11px 13px!important;border-radius:11px!important;background:#fbfdff!important}
+.item{padding:14px 0!important;border-top:1px solid var(--ad-line)!important;line-height:1.6}
+.item:first-child{border-top:0!important}
+#overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#overview .item{border:1px solid var(--ad-line)!important;border-radius:15px;padding:15px!important;background:linear-gradient(145deg,#fff,#f7faff);min-width:0}
+#overview .item b{font-size:12px;color:#6b7d94}
+#overview .item strong{display:block;margin-top:6px;color:#176bc5;font-size:27px!important;letter-spacing:-1px}
+#loads,#users,#identityQueue,#complaints,#audit{max-height:560px;overflow:auto;padding-right:5px}
+#loads .item,#users .item,#complaints .item,#audit .item{padding:15px!important;margin:8px 0;border:1px solid var(--ad-line)!important;border-radius:13px;background:#fbfdff}
+#identityQueue .item{padding:16px!important;margin:10px 0;border:1px solid var(--ad-line)!important;border-radius:14px;background:#fbfdff}
+.error{color:#b42318!important}.ok{color:#07865d!important}
+.checks{gap:8px!important}.checks label{padding:8px 10px;border:1px solid var(--ad-line);border-radius:10px;background:#f8fbff;font-size:13px}
+.checks input{accent-color:var(--ad-blue)}
+@media(max-width:800px){main{grid-template-columns:1fr;margin:18px auto 40px!important;padding:0 14px!important;gap:14px}main>.card:first-child{grid-column:auto;align-items:flex-start;flex-direction:column}#overview{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){main>.card{padding:17px!important}#overview{grid-template-columns:1fr 1fr}#overview .item strong{font-size:23px!important}header{min-height:62px}}
+</style>
 </head>
 <body><header><b>YUKNOVA | SUPER ADMIN</b><a href="cabinet.html">Kabinetga qaytish</a></header><main>
 <section class="card"><h2>Super Admin boshqaruvi</h2><p id="status" class="muted">Vakolat tekshirilmoqda...</p><button id="reload">Yangilash</button><button id="logout">Chiqish</button></section>
