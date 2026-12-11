@@ -174,7 +174,7 @@ function setMapPoint(kind,latlng){
 }
 function initLoadMap(){
  if(!window.L||loadMap)return;
- loadMap=L.map("loadMap").setView([41.3,64.0],6);
+ loadMap=L.map("loadMap").setView([40.1039,65.3731],13);
  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(loadMap);
  loadMap.on("click",e=>setMapPoint(activePoint,e.latlng));
  el("useMyLocation").onclick=()=>{if(!navigator.geolocation){alert("Qurilmangiz GPS joylashuvini qo‘llamaydi.");return;}el("useMyLocation").disabled=true;el("useMyLocation").textContent="Joylashuv aniqlanmoqda...";navigator.geolocation.getCurrentPosition(pos=>{setMapPoint(activePoint,{lat:pos.coords.latitude,lng:pos.coords.longitude});loadMap.setView([pos.coords.latitude,pos.coords.longitude],16);el("useMyLocation").disabled=false;el("useMyLocation").textContent="📍 Hozirgi joyimni belgilash";},()=>{alert("Joylashuvga ruxsat berilmadi. Brauzer sozlamalaridan GPS ruxsatini yoqing.");el("useMyLocation").disabled=false;el("useMyLocation").textContent="📍 Hozirgi joyimni belgilash";},{enableHighAccuracy:true,timeout:15000});};
@@ -185,7 +185,7 @@ function initLoadMap(){
 
 let routePlannerMap=null,routeFromMarker=null,routeToMarker=null,routePlannerLayers=[];
 async function geocodeRoutePlace(query){
- const url="https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q="+encodeURIComponent(query);
+ const url="https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=uz&limit=1&q="+encodeURIComponent(query);
  const response=await fetch(url,{headers:{"Accept":"application/json"}});
  if(!response.ok)throw new Error("Manzil qidirish xizmati vaqtincha ishlamayapti.");
  const places=await response.json();if(!places.length)throw new Error("Manzil topilmadi: "+query);
@@ -193,7 +193,7 @@ async function geocodeRoutePlace(query){
 }
 function initRoutePlanner(){
  if(!window.L||routePlannerMap)return;
- routePlannerMap=L.map("routePlannerMap").setView([41.3,64.0],6);
+ routePlannerMap=L.map("routePlannerMap").setView([40.1039,65.3731],13);
  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(routePlannerMap);
  setTimeout(()=>routePlannerMap.invalidateSize(),250);
 }
