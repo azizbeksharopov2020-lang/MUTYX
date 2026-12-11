@@ -193,7 +193,7 @@ async function searchMapAddress(){
 }
 function initLoadMap(){
  if(!window.L||loadMap)return;
- loadMap=L.map("loadMap").setView([41.3,64.0],6);
+ loadMap=L.map("loadMap").setView([40.1039,65.3731],13);
  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(loadMap);
  loadMap.on("click",e=>setMapPoint(activePoint,e.latlng));
  el("useMyLocation").onclick=()=>{if(!navigator.geolocation){alert("Qurilmangiz GPS joylashuvini qo‘llamaydi.");return;}el("useMyLocation").disabled=true;el("useMyLocation").textContent="Joylashuv aniqlanmoqda...";navigator.geolocation.getCurrentPosition(pos=>{setMapPoint(activePoint,{lat:pos.coords.latitude,lng:pos.coords.longitude} ,"Hozirgi joyim");loadMap.setView([pos.coords.latitude,pos.coords.longitude],16);el("useMyLocation").disabled=false;el("useMyLocation").textContent="📍 Hozirgi joyimni belgilash";},()=>{alert("Joylashuvga ruxsat berilmadi. Brauzer sozlamalaridan GPS ruxsatini yoqing.");el("useMyLocation").disabled=false;el("useMyLocation").textContent="📍 Hozirgi joyimni belgilash";},{enableHighAccuracy:true,timeout:15000});};
