@@ -118,6 +118,13 @@ header{backdrop-filter:blur(8px)}
 </header>
 <main>
 <section class="welcome"><h1>Shaxsiy kabinet</h1><p id="welcomeText">Ma’lumot yuklanmoqda...</p></section>
+<section class="card" id="profileSection"><h2>👤 Profilim</h2><div id="profile" class="muted">Yuklanmoqda...</div>
+<label for="profileName">Ism va familiya</label><input id="profileName" maxlength="80" minlength="2">
+<button type="button" id="saveProfile">Profilni saqlash</button>
+<label for="currentPassword">Amaldagi parol</label><input id="currentPassword" type="password" autocomplete="current-password">
+<label for="newPassword">Yangi parol (kamida 8 belgi)</label><input id="newPassword" type="password" minlength="8" maxlength="128" autocomplete="new-password">
+<button type="button" id="changePassword">Parolni almashtirish</button><p id="profileNotice" class="muted"></p>
+<button id="logout">Chiqish</button></section>
 <section class="card" id="routePlannerSection">
 <h2>🧭 Istalgan yo‘lni xaritada ko‘rish</h2>
 <p class="muted">Boshlanish va borish manzilini yozing. Xarita yo‘nalish va mavjud yo‘l variantlarini ko‘rsatadi.</p>
@@ -131,13 +138,7 @@ header{backdrop-filter:blur(8px)}
 <div id="routeChoices" class="map-results"></div>
 </section>
 <div class="grid">
-<section class="card" id="profileSection"><h2>👤 Profilim</h2><div id="profile" class="muted">Yuklanmoqda...</div>
-<label for="profileName">Ism va familiya</label><input id="profileName" maxlength="80" minlength="2">
-<button type="button" id="saveProfile">Profilni saqlash</button>
-<label for="currentPassword">Amaldagi parol</label><input id="currentPassword" type="password" autocomplete="current-password">
-<label for="newPassword">Yangi parol (kamida 8 belgi)</label><input id="newPassword" type="password" minlength="8" maxlength="128" autocomplete="new-password">
-<button type="button" id="changePassword">Parolni almashtirish</button><p id="profileNotice" class="muted"></p>
-<button id="logout">Chiqish</button></section>
+
 <section class="card" id="aiSection"><h2>🤖 YUKNOVA AI yordamchisi</h2><p class="muted">Savollaringizga avtomatik javob oling: yuk joylash, buyurtma, tarif va texnik yordam.</p><button type="button" onclick="location.href='support/ai-chat.html'">AI bilan suhbat</button></section>
 <section class="card" id="ownerSection" hidden><h2>📦 Yuk joylashtirish</h2>
 <form id="cargoForm">
