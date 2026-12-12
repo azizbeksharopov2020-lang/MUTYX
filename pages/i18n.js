@@ -21,11 +21,16 @@ function translateNode(n,lang){
  if(!n||!n.isConnected)return;
  const dict=D[lang]||{};
  if(n.nodeType===3){
-   if(!original.has(n))original.set(n,n.nodeValue);
-   const src=original.get(n),key=src.trim();
-   if(dict[key]){const next=src.replace(key,dict[key]);if(n.nodeValue!==next)n.nodeValue=next;}
+   let state=original.get(n);
+   if(!state){state={source:n.nodeValue,last:null};original.set(n,state);}
+   // Dynamic UI scripts may replace text after initial translation. Capture the new Uzbek source.
+   if(state.last!==null&&n.nodeValue!==state.last)state.source=n.nodeValue;
+   const src=state.source,key=src.trim();
+   const translated=lang==='uz'?src:(dict[key]?src.replace(key,dict[key]):src);
+   if(n.nodeValue!==translated)n.nodeValue=translated;
+   state.last=translated;
  }else if(n.nodeType===1){
-   attrs.forEach(a=>{if(n.hasAttribute(a)){const k='data-i18n-original-'+a;if(!n.hasAttribute(k))n.setAttribute(k,n.getAttribute(a));const src=n.getAttribute(k);if(dict[src])n.setAttribute(a,dict[src]);}});
+   attrs.forEach(a=>{if(n.hasAttribute(a)){const k='data-i18n-original-'+a;if(!n.hasAttribute(k))n.setAttribute(k,n.getAttribute(a));const src=n.getAttribute(k);if(lang==='uz')n.setAttribute(a,src);else if(dict[src])n.setAttribute(a,dict[src]);}});
    n.childNodes.forEach(ch=>translateNode(ch,lang));
  }
 }
