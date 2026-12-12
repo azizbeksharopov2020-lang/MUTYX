@@ -192,7 +192,7 @@ function initLoadMap(){
  el("searchMap").onclick=searchMapAddress;
  el("mapSearch").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();searchMapAddress();}});
  el("useMyLocation").onclick=()=>{
-  if(!navigator.geolocation){el("routeInfo")?.textContent="Qurilmangiz GPS joylashuvini qo‘llamaydi.";return;}
+  if(!navigator.geolocation){alert("Qurilmangiz GPS joylashuvini qo‘llamaydi.");return;}
   const b=el("useMyLocation");b.disabled=true;b.textContent="Joylashuv aniqlanmoqda...";
   navigator.geolocation.getCurrentPosition(pos=>{
    setMapPoint(activePoint,{lat:pos.coords.latitude,lng:pos.coords.longitude},"Hozirgi joyim");
