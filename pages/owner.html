@@ -136,7 +136,7 @@ header{backdrop-filter:blur(8px)}
 <label>Qayerdan</label><input id="from" required maxlength="60">
 <label>Qayerga</label><input id="to" required maxlength="60">
 <label>Transport turi</label><select id="transport" required><option value="">Tanlang</option><option>Yuk mashinasi</option><option>Gazel</option><option>Fura / Tirkama</option><option>Refrijerator</option><option>Boshqa</option></select>
-<label>Yuk olinadigan va yetkaziladigan joylar</label><p class="muted">Xaritani bosing: avval olish, keyin yetkazish joyini belgilang.</p><div class="map-actions"><button type="button" id="pickPickup" class="active">1. Olish joyi</button><button type="button" id="pickDropoff">2. Yetkazish joyi</button></div><div class="map-search"><input id="mapSearch" type="search" maxlength="120" placeholder="Manzil yoki shaharni qidiring (masalan, Buxoro)"><button type="button" id="searchMap">Manzilni topish</button></div><div id="mapSearchResults" class="map-results" aria-live="polite"></div><button type="button" id="clearMap">Xaritadagi nuqtalarni tozalash</button><button type="button" id="useMyLocation">📍 Hozirgi joyimni belgilash</button><div id="loadMap"></div><p class="muted" id="routeInfo">Ikki nuqtani belgilang — yo‘nalish xaritada ko‘rsatiladi.</p><p id="pickupLabel" class="location-result">Olish joyi: belgilanmagan</p><p id="dropoffLabel" class="location-result">Yetkazish joyi: belgilanmagan</p><label>Izoh (ixtiyoriy)</label><textarea id="note" maxlength="300"></textarea>
+<label>Yuk olinadigan va yetkaziladigan joylar</label><p class="muted">Xaritani bosing: avval olish, keyin yetkazish joyini belgilang.</p><div class="map-actions"><button type="button" id="pickPickup" class="active">1. Olish joyi</button><button type="button" id="pickDropoff">2. Yetkazish joyi</button></div><div class="map-search"><input id="mapSearch" type="search" maxlength="120" placeholder="Manzil yoki shaharni qidiring (masalan, Buxoro)"><button type="button" id="searchMap">Manzilni topish</button></div><div id="mapSearchResults" class="map-results" aria-live="polite"></div><button type="button" id="clearMap">Xaritadagi nuqtalarni tozalash</button><button type="button" id="useMyLocation">📍 Hozirgi joyimni belgilash</button><div id="loadMap"></div><p class="muted" id="routeInfo">Ikki nuqtani belgilang — yo‘nalish xaritada ko‘rsatiladi.</p><details id="routeSteps" class="route-steps" hidden><summary>🧭 Burilishlar bo‘yicha yo‘lko‘rsatkich</summary><ol id="routeStepsList"></ol></details><p id="pickupLabel" class="location-result">Olish joyi: belgilanmagan</p><p id="dropoffLabel" class="location-result">Yetkazish joyi: belgilanmagan</p><label>Izoh (ixtiyoriy)</label><textarea id="note" maxlength="300"></textarea>
 <p class="muted" id="fee"></p><button type="submit">Buyurtmani yuborish</button>
 </form><div id="cargoNotice"></div></section>
 <section class="card" id="driverSection" hidden><h2>🚚 Yuk qidirish</h2>
@@ -154,11 +154,18 @@ const token=localStorage.getItem("mutx_token");
 const headers={"Content-Type":"application/json","Authorization":"Bearer "+token};
 const el=id=>document.getElementById(id);
 let pickupPoint=null,dropoffPoint=null,activePoint="pickup",loadMap=null,pickupMarker=null,dropoffMarker=null,routeLayer=null;
+function showRouteSteps(route){
+ const box=el("routeSteps"),list=el("routeStepsList");list.replaceChildren();
+ const steps=(route.legs||[]).flatMap(leg=>leg.steps||[]);
+ const dirs={"left":"chapga buriling","slight left":"biroz chapga buriling","sharp left":"keskin chapga buriling","right":"o‘ngga buriling","slight right":"biroz o‘ngga buriling","sharp right":"keskin o‘ngga buriling","uturn":"qayrilib oling","straight":"to‘g‘riga davom eting"};
+ steps.forEach(step=>{const m=step.maneuver||{},li=document.createElement("li"),name=step.name||"",d=step.distance>=1000?(step.distance/1000).toFixed(1)+" km":Math.round(step.distance)+" m";let t=m.type==="depart"?"Yo‘lga chiqing":m.type==="arrive"?"Manzilga yetib keldingiz":(dirs[m.modifier]||"To‘g‘riga davom eting");li.textContent=t+(name?" — "+name:"")+" · "+d;list.appendChild(li);});
+ box.hidden=!steps.length;
+}
 async function drawRoute(){
  if(!pickupPoint||!dropoffPoint)return;
  const info=el("routeInfo");info.textContent="Yo‘nalish hisoblanmoqda...";
  try{
-  const url="https://router.project-osrm.org/route/v1/driving/"+pickupPoint.lng+","+pickupPoint.lat+";"+dropoffPoint.lng+","+dropoffPoint.lat+"?overview=full&geometries=geojson";
+  const url="https://router.project-osrm.org/route/v1/driving/"+pickupPoint.lng+","+pickupPoint.lat+";"+dropoffPoint.lng+","+dropoffPoint.lat+"?overview=full&geometries=geojson&steps=true";
   const response=await fetch(url);if(!response.ok)throw new Error("Yo‘nalish xizmati javob bermadi.");
   const data=await response.json();if(data.code!=="Ok"||!data.routes||!data.routes.length)throw new Error("Bu nuqtalar orasida yo‘nalish topilmadi.");
   if(routeLayer)loadMap.removeLayer(routeLayer);
