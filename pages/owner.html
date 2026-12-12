@@ -7,8 +7,8 @@
 
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>YUKNOVA — Yuk joylash kabineti</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+
 <style>
 :root{--navy:#10233f;--blue:#2678df;--green:#12a879;--ink:#172b45;--muted:#65758b;--line:#e5ecf4;--bg:#f4f7fb}
 *{box-sizing:border-box;font-family:Inter,Arial,sans-serif}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);line-height:1.55}
@@ -25,7 +25,7 @@ button{background:var(--blue);color:white;border:0;padding:11px 16px;border-radi
 button:hover{background:#155eae;transform:translateY(-1px)}button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 .notice{padding:14px 16px;border-radius:12px;background:#fff6e5;border:1px solid #f5dfad;color:#795500;margin-top:13px;white-space:pre-wrap}
 .item{border:1px solid var(--line);border-radius:12px;padding:15px;margin:12px 0;background:#fbfdff}.item:first-child{border-top:1px solid var(--line)}
-.muted{color:var(--muted)}#loadMap{height:320px;border-radius:13px;margin:12px 0;border:1px solid #d4deea;z-index:1}
+.muted{color:var(--muted)}#loadMap{display:none}
 .map-actions{display:flex;gap:8px;flex-wrap:wrap}.map-actions button.active{background:#0b4c8c;box-shadow:0 0 0 3px #176fd026}
 .location-result{font-size:13px;color:#475569;margin:7px 0}#profile{line-height:1.8}
 @media(max-width:760px){main{margin:18px auto;padding:0 12px}.grid{grid-template-columns:1fr}.welcome,.card{padding:19px;border-radius:15px}header{padding:13px 5%}}
@@ -46,7 +46,7 @@ main{max-width:1120px;margin:24px auto 48px;padding:0 16px}
 .card button{border:0;border-radius:11px;background:#2678df;color:#fff;padding:11px 15px;font-weight:800;margin:7px 6px 4px 0;cursor:pointer}
 .card button:hover{filter:brightness(.96)}
 .card button:disabled{opacity:.6;cursor:wait}
-#loadMap{height:270px;border-radius:15px;overflow:hidden;border:1px solid #dce5f0;margin:12px 0}
+#loadMap{display:none}
 .map-actions{display:flex;gap:8px;flex-wrap:wrap}.map-actions button.active{background:#12a879}
 .item{padding:14px;margin:11px 0;border:1px solid #e4ebf4;border-radius:14px;background:#fbfdff;overflow-wrap:anywhere}
 .notice,.location-result{padding:10px 12px;border-radius:10px;background:#edf4ff;color:#24558b}
@@ -136,7 +136,14 @@ header{backdrop-filter:blur(8px)}
 <label>Qayerdan</label><input id="from" required maxlength="60">
 <label>Qayerga</label><input id="to" required maxlength="60">
 <label>Transport turi</label><select id="transport" required><option value="">Tanlang</option><option>Yuk mashinasi</option><option>Gazel</option><option>Fura / Tirkama</option><option>Refrijerator</option><option>Boshqa</option></select>
-<label>Yuk olinadigan va yetkaziladigan joylar</label><p class="muted">Xaritani bosing: avval olish, keyin yetkazish joyini belgilang.</p><div class="map-actions"><button type="button" id="pickPickup" class="active">1. Olish joyi</button><button type="button" id="pickDropoff">2. Yetkazish joyi</button></div><div class="map-search"><input id="mapSearch" type="search" maxlength="120" placeholder="Manzil yoki shaharni qidiring (masalan, Buxoro)"><button type="button" id="searchMap">Manzilni topish</button></div><div id="mapSearchResults" class="map-results" aria-live="polite"></div><button type="button" id="clearMap">Xaritadagi nuqtalarni tozalash</button><button type="button" id="useMyLocation">📍 Hozirgi joyimni belgilash</button><div id="loadMap"></div><p class="muted" id="routeInfo">Ikki nuqtani belgilang — yo‘nalish xaritada ko‘rsatiladi.</p><details id="routeSteps" class="route-steps" hidden><summary>🧭 Burilishlar bo‘yicha yo‘lko‘rsatkich</summary><ol id="routeStepsList"></ol></details><p id="pickupLabel" class="location-result">Olish joyi: belgilanmagan</p><p id="dropoffLabel" class="location-result">Yetkazish joyi: belgilanmagan</p><label>Izoh (ixtiyoriy)</label><textarea id="note" maxlength="300"></textarea>
+<label>📍 Yuk olinadigan va yetkaziladigan joylar</label>
+<p class="muted">Manzilni yozib qidiring yoki hozirgi joylashuvingizni belgilang. Tanlangan nuqtalar Google Maps’da ochiladi.</p>
+<div class="map-actions"><button type="button" id="pickPickup" class="active">1. Yuk olish joyi</button><button type="button" id="pickDropoff">2. Yetkazish joyi</button></div>
+<div class="map-search"><input id="mapSearch" type="search" maxlength="160" placeholder="Manzil, ko‘cha yoki shahar nomini kiriting"><button type="button" id="searchMap">Manzilni qidirish</button></div>
+<div id="mapSearchResults" class="map-results" aria-live="polite"></div>
+<div class="map-actions"><button type="button" id="useMyLocation">📍 Hozirgi joyimni belgilash</button><button type="button" id="clearMap">Tozalash</button></div>
+<p id="pickupLabel" class="location-result">Olish joyi: belgilanmagan</p><p id="dropoffLabel" class="location-result">Yetkazish joyi: belgilanmagan</p>
+<div class="map-actions"><button type="button" id="openGoogleMaps" disabled>🗺️ Google Maps’da yo‘nalishni ochish</button></div><label>Izoh (ixtiyoriy)</label><textarea id="note" maxlength="300"></textarea>
 <p class="muted" id="fee"></p><button type="submit">Buyurtmani yuborish</button>
 </form><div id="cargoNotice"></div></section>
 <section class="card" id="driverSection" hidden><h2>🚚 Yuk qidirish</h2>
@@ -154,66 +161,49 @@ const token=localStorage.getItem("mutx_token");
 const headers={"Content-Type":"application/json","Authorization":"Bearer "+token};
 const el=id=>document.getElementById(id);
 let pickupPoint=null,dropoffPoint=null,activePoint="pickup",loadMap=null,pickupMarker=null,dropoffMarker=null,routeLayer=null;
-function showRouteSteps(route){
- const box=el("routeSteps"),list=el("routeStepsList");list.replaceChildren();
- const steps=(route.legs||[]).flatMap(leg=>leg.steps||[]);
- const dirs={"left":"chapga buriling","slight left":"biroz chapga buriling","sharp left":"keskin chapga buriling","right":"o‘ngga buriling","slight right":"biroz o‘ngga buriling","sharp right":"keskin o‘ngga buriling","uturn":"qayrilib oling","straight":"to‘g‘riga davom eting"};
- steps.forEach(step=>{const m=step.maneuver||{},li=document.createElement("li"),name=step.name||"",d=step.distance>=1000?(step.distance/1000).toFixed(1)+" km":Math.round(step.distance)+" m";let t=m.type==="depart"?"Yo‘lga chiqing":m.type==="arrive"?"Manzilga yetib keldingiz":(dirs[m.modifier]||"To‘g‘riga davom eting");li.textContent=t+(name?" — "+name:"")+" · "+d;list.appendChild(li);});
- box.hidden=!steps.length;
-}
-async function drawRoute(){
- if(!pickupPoint||!dropoffPoint)return;
- const info=el("routeInfo");info.textContent="Yo‘nalish hisoblanmoqda...";
- try{
-  const url="https://router.project-osrm.org/route/v1/driving/"+pickupPoint.lng+","+pickupPoint.lat+";"+dropoffPoint.lng+","+dropoffPoint.lat+"?overview=full&geometries=geojson&steps=true";
-  const response=await fetch(url);if(!response.ok)throw new Error("Yo‘nalish xizmati javob bermadi.");
-  const data=await response.json();if(data.code!=="Ok"||!data.routes||!data.routes.length)throw new Error("Bu nuqtalar orasida yo‘nalish topilmadi.");
-  if(routeLayer)loadMap.removeLayer(routeLayer);
-  routeLayer=L.geoJSON(data.routes[0].geometry,{style:{color:"#176fd0",weight:5,opacity:.85}}).addTo(loadMap);
-  const km=(data.routes[0].distance/1000).toFixed(1),mins=Math.round(data.routes[0].duration/60);
-  info.textContent="Yo‘l masofasi: "+km+" km · Taxminiy vaqt: "+(mins>=60?Math.floor(mins/60)+" soat "+(mins%60)+" daqiqa":mins+" daqiqa");
-  loadMap.fitBounds(routeLayer.getBounds(),{padding:[25,25]});
- }catch(error){info.textContent=error.message+" Nuqtalar saqlandi.";}
-}
-function setMapPoint(kind,latlng,label){
- const point={lat:Number(latlng.lat.toFixed(6)),lng:Number(latlng.lng.toFixed(6)),label:label||""};
- const display=point.label||point.lat+", "+point.lng;
- if(kind==="pickup"){pickupPoint=point;el("pickupLabel").textContent="Olish joyi: "+display;}
- else{dropoffPoint=point;el("dropoffLabel").textContent="Yetkazish joyi: "+display;}
- const old=kind==="pickup"?pickupMarker:dropoffMarker;if(old)loadMap.removeLayer(old);
- const marker=L.marker([point.lat,point.lng]).addTo(loadMap).bindPopup(kind==="pickup"?"Yuk olinadigan joy":"Yuk yetkaziladigan joy");
- if(kind==="pickup")pickupMarker=marker;else dropoffMarker=marker;
- if(pickupPoint&&dropoffPoint)drawRoute();
+function updateGoogleMapsButton(){el("openGoogleMaps").disabled=!(pickupPoint&&dropoffPoint);}
+function setMapPoint(kind,point,label){
+ const p={lat:Number(point.lat),lng:Number(point.lng),label:label||""};
+ if(kind==="pickup"){pickupPoint=p;el("pickupLabel").textContent="Olish joyi: "+(p.label||p.lat+", "+p.lng);}
+ else{dropoffPoint=p;el("dropoffLabel").textContent="Yetkazish joyi: "+(p.label||p.lat+", "+p.lng);}
+ updateGoogleMapsButton();
 }
 async function searchMapAddress(){
  const query=el("mapSearch").value.trim(),results=el("mapSearchResults");
  if(query.length<2){results.textContent="Kamida 2 ta belgi kiriting.";return;}
  const button=el("searchMap");button.disabled=true;results.textContent="Manzil qidirilmoqda...";
  try{
-  const url="https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=uz&limit=5&q="+encodeURIComponent(query);
+  const url="https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=uz&limit=6&q="+encodeURIComponent(query);
   const response=await fetch(url,{headers:{Accept:"application/json"}});
-  if(!response.ok)throw new Error("Qidiruv xizmati vaqtincha ishlamayapti.");
-  const places=await response.json();results.innerHTML="";
-  if(!places.length){results.textContent="Manzil topilmadi. Boshqa nom bilan urinib ko‘ring.";return;}
+  if(!response.ok)throw new Error("Manzil qidirish xizmati vaqtincha ishlamayapti.");
+  const places=await response.json();results.replaceChildren();
+  if(!places.length){results.textContent="Manzil topilmadi. Aniqroq manzil yozib ko‘ring.";return;}
   places.forEach(place=>{
    const item=document.createElement("button");item.type="button";item.className="map-result";item.textContent=place.display_name;
-   item.addEventListener("click",()=>{const pt={lat:Number(place.lat),lng:Number(place.lon)};setMapPoint(activePoint,pt,place.display_name);loadMap.setView([pt.lat,pt.lng],15);results.innerHTML="";});
+   item.addEventListener("click",()=>{setMapPoint(activePoint,{lat:Number(place.lat),lng:Number(place.lon)},place.display_name);results.replaceChildren();el("mapSearch").value=place.display_name;});
    results.appendChild(item);
   });
  }catch(error){results.textContent=error.message;}
  finally{button.disabled=false;}
 }
 function initLoadMap(){
- if(!window.L||loadMap)return;
- loadMap=L.map("loadMap").setView([40.1039,65.3731],13);
- L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(loadMap);
- loadMap.on("click",e=>setMapPoint(activePoint,e.latlng));
- el("useMyLocation").onclick=()=>{if(!navigator.geolocation){alert("Qurilmangiz GPS joylashuvini qo‘llamaydi.");return;}el("useMyLocation").disabled=true;el("useMyLocation").textContent="Joylashuv aniqlanmoqda...";navigator.geolocation.getCurrentPosition(pos=>{setMapPoint(activePoint,{lat:pos.coords.latitude,lng:pos.coords.longitude} ,"Hozirgi joyim");loadMap.setView([pos.coords.latitude,pos.coords.longitude],16);el("useMyLocation").disabled=false;el("useMyLocation").textContent="📍 Hozirgi joyimni belgilash";},(err)=>{const msg=err&&err.code===1?"GPS ruxsati berilmadi. Muammo emas: yuqoridagi qidiruvga shahar yoki manzilni yozib, xaritadan nuqtani tanlang.":"Joylashuv aniqlanmadi. Manzilni qidiruv orqali kiriting yoki xaritani bosib nuqtani belgilang.";el("routeInfo").textContent=msg;el("mapSearch").focus();el("useMyLocation").disabled=false;el("useMyLocation").textContent="📍 Hozirgi joyimni belgilash";},{enableHighAccuracy:true,timeout:15000});};
  el("pickPickup").onclick=()=>{activePoint="pickup";el("pickPickup").classList.add("active");el("pickDropoff").classList.remove("active");};
  el("pickDropoff").onclick=()=>{activePoint="dropoff";el("pickDropoff").classList.add("active");el("pickPickup").classList.remove("active");};
  el("searchMap").onclick=searchMapAddress;
  el("mapSearch").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();searchMapAddress();}});
- setTimeout(()=>loadMap.invalidateSize(),300);
+ el("useMyLocation").onclick=()=>{
+  if(!navigator.geolocation){el("routeInfo")?.textContent="Qurilmangiz GPS joylashuvini qo‘llamaydi.";return;}
+  const b=el("useMyLocation");b.disabled=true;b.textContent="Joylashuv aniqlanmoqda...";
+  navigator.geolocation.getCurrentPosition(pos=>{
+   setMapPoint(activePoint,{lat:pos.coords.latitude,lng:pos.coords.longitude},"Hozirgi joyim");
+   b.disabled=false;b.textContent="📍 Hozirgi joyimni belgilash";
+  },err=>{
+   alert(err.code===1?"Brauzer sozlamalaridan joylashuvga ruxsat bering.":"Joylashuv aniqlanmadi. Manzilni qidiruv orqali kiriting.");
+   b.disabled=false;b.textContent="📍 Hozirgi joyimni belgilash";
+  },{enableHighAccuracy:true,timeout:15000});
+ };
+ el("clearMap").onclick=()=>{pickupPoint=null;dropoffPoint=null;el("pickupLabel").textContent="Olish joyi: belgilanmagan";el("dropoffLabel").textContent="Yetkazish joyi: belgilanmagan";el("mapSearchResults").replaceChildren();updateGoogleMapsButton();};
+ el("openGoogleMaps").onclick=()=>{if(!pickupPoint||!dropoffPoint)return;const url="https://www.google.com/maps/dir/?api=1&origin="+pickupPoint.lat+","+pickupPoint.lng+"&destination="+dropoffPoint.lat+","+dropoffPoint.lng+"&travelmode=driving";window.open(url,"_blank","noopener");};
 }
 function show(id,msg){el(id).className="notice";el(id).textContent=msg;}
 async function request(path,options={}){const r=await fetch(API+path,{...options,headers:{...headers,...(options.headers||{})}});let d={};try{d=await r.json()}catch{}if(!r.ok)throw new Error(d.detail||"Server xatosi: "+r.status);return d;}
@@ -269,7 +259,7 @@ function drawLoads(id,items,available){
 async function refreshAvailable(){try{const p=new URLSearchParams({scope:"available"});const q=el("searchCity").value.trim();const transport=el("searchTransport").value;const maxTonna=el("searchTonna").value;if(q)p.set("q",q);if(transport)p.set("transport",transport);if(maxTonna)p.set("max_tonna",maxTonna);drawLoads("available",await request("/loads?"+p.toString()),true)}catch(e){show("available",e.message)}}
 async function refreshMine(){try{drawLoads("mine",await request("/loads?scope=mine"),false)}catch(e){show("mine",e.message)}}
 el("tonna").addEventListener("input",()=>{const n=Number(el("tonna").value)||0;el("fee").textContent=n>0?"Sizning xizmat haqingiz: "+(n*10000).toLocaleString("uz-UZ")+" so‘m. Haydovchi haqi ham "+(n*10000).toLocaleString("uz-UZ")+" so‘m.":"Har bir tomon uchun 10 000 so‘m / tonna.";});
-el("cargoForm").addEventListener("submit",async e=>{e.preventDefault();const submitButton=e.target.querySelector('button[type="submit"]');if(submitButton.disabled)return;submitButton.disabled=true;submitButton.textContent="Yuborilmoqda...";try{if(!pickupPoint||!dropoffPoint)throw new Error("Xaritada yuk olish va yetkazish joylarini belgilang.");const d=await request("/loads",{method:"POST",body:JSON.stringify({cargo:el("cargo").value,tonna:Number(el("tonna").value),from_city:el("from").value,to_city:el("to").value,transport:el("transport").value,price:0,note:el("note").value,pickup_lat:pickupPoint?pickupPoint.lat:null,pickup_lng:pickupPoint?pickupPoint.lng:null,dropoff_lat:dropoffPoint?dropoffPoint.lat:null,dropoff_lng:dropoffPoint?dropoffPoint.lng:null})});show("cargoNotice","Buyurtma joylashtirildi. ID: "+d.id);e.target.reset();pickupPoint=null;dropoffPoint=null;if(pickupMarker){loadMap.removeLayer(pickupMarker);pickupMarker=null;}if(dropoffMarker){loadMap.removeLayer(dropoffMarker);dropoffMarker=null;}el("pickupLabel").textContent="Olish joyi: belgilanmagan";el("dropoffLabel").textContent="Yetkazish joyi: belgilanmagan";el("fee").textContent="";await refreshMine();}catch(err){show("cargoNotice",err.message)}finally{submitButton.disabled=false;submitButton.textContent="Buyurtmani yuborish";}});
+el("cargoForm").addEventListener("submit",async e=>{e.preventDefault();const submitButton=e.target.querySelector('button[type="submit"]');if(submitButton.disabled)return;submitButton.disabled=true;submitButton.textContent="Yuborilmoqda...";try{if(!pickupPoint||!dropoffPoint)throw new Error("Yuk olish va yetkazish manzillarini qidiruv orqali belgilang.");const d=await request("/loads",{method:"POST",body:JSON.stringify({cargo:el("cargo").value,tonna:Number(el("tonna").value),from_city:el("from").value,to_city:el("to").value,transport:el("transport").value,price:0,note:el("note").value,pickup_lat:pickupPoint?pickupPoint.lat:null,pickup_lng:pickupPoint?pickupPoint.lng:null,dropoff_lat:dropoffPoint?dropoffPoint.lat:null,dropoff_lng:dropoffPoint?dropoffPoint.lng:null})});show("cargoNotice","Buyurtma joylashtirildi. ID: "+d.id);e.target.reset();pickupPoint=null;dropoffPoint=null;if(pickupMarker){loadMap.removeLayer(pickupMarker);pickupMarker=null;}if(dropoffMarker){loadMap.removeLayer(dropoffMarker);dropoffMarker=null;}el("pickupLabel").textContent="Olish joyi: belgilanmagan";el("dropoffLabel").textContent="Yetkazish joyi: belgilanmagan";el("fee").textContent="";await refreshMine();}catch(err){show("cargoNotice",err.message)}finally{submitButton.disabled=false;submitButton.textContent="Buyurtmani yuborish";}});
 el("saveProfile").onclick=async()=>{const button=el("saveProfile");button.disabled=true;try{const u=await request("/me",{method:"PUT",body:JSON.stringify({full_name:el("profileName").value})});el("welcomeText").textContent="Xush kelibsiz, "+u.full_name+"!";el("profile").textContent="Ism: "+u.full_name+" | Telefon: "+u.phone+" | Rol: "+u.roles.join(", ")+" | Shaxs tasdig‘i: "+(u.verified?"Tasdiqlangan":"Hali tasdiqlanmagan");el("profileNotice").textContent="Profil saqlandi.";}catch(e){el("profileNotice").textContent=e.message;}finally{button.disabled=false;}};
 el("changePassword").onclick=async()=>{const button=el("changePassword");button.disabled=true;try{const result=await request("/me/password",{method:"POST",body:JSON.stringify({current_password:el("currentPassword").value,new_password:el("newPassword").value})});alert(result.message);localStorage.removeItem("mutx_token");location.href="login.html";}catch(e){el("profileNotice").textContent=e.message;}finally{button.disabled=false;}};
 el("clearMap").onclick=()=>{pickupPoint=null;dropoffPoint=null;if(pickupMarker){loadMap.removeLayer(pickupMarker);pickupMarker=null;}if(dropoffMarker){loadMap.removeLayer(dropoffMarker);dropoffMarker=null;}if(routeLayer){loadMap.removeLayer(routeLayer);routeLayer=null;}el("pickupLabel").textContent="Olish joyi: belgilanmagan";el("dropoffLabel").textContent="Yetkazish joyi: belgilanmagan";el("routeInfo").textContent="Ikki nuqtani belgilang — yo‘nalish xaritada ko‘rsatiladi.";el("mapSearchResults").innerHTML="";};
