@@ -1,0 +1,17 @@
+{
+  "id": "/",
+  "name": "YUKNOVA — Yuk va transport",
+  "short_name": "YUKNOVA",
+  "description": "Yuk egasi va haydovchilar uchun logistika platformasi",
+  "lang": "uz",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#ffffff",
+  "theme_color": "#0866e8",
+  "categories": ["business", "travel"],
+  "icons": [
+    { "src": "/icons/yuknova.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
