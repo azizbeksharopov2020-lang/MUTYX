@@ -353,6 +353,15 @@ h1{font-size:clamp(39px,9vw,52px);margin:0 0 12px}
 
 .language-switch{height:38px;border:1px solid #dce6f2;border-radius:10px;padding:0 9px;background:#fff;color:#172b45;font-weight:800;cursor:pointer;font-size:13px;outline:none}.language-switch:focus{border-color:#0866e8;box-shadow:0 0 0 3px #0866e822}@media(max-width:760px){.language-switch{height:35px;padding:0 6px;font-size:12px}}
 </style>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0866e8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="YUKNOVA">
+<style>
+#yuknovaInstall{display:none;position:fixed;right:16px;bottom:18px;z-index:9999;border:0;border-radius:999px;padding:13px 18px;background:#0866e8;color:#fff;font:700 14px Arial,sans-serif;box-shadow:0 8px 24px #10274635}
+</style>
 </head>
 <body>
 <header><div class="wrap nav">
@@ -397,5 +406,29 @@ nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{nav.classLi
 </script>
 <script src="pages/i18n.js?v=20261212-3"></script>
 
+<button id="yuknovaInstall" type="button">YUKNOVA ilovasini o‘rnatish</button>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("/service-worker.js").catch((error) => console.warn("PWA service worker:", error)));
+}
+let yuknovaInstallPrompt = null;
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  yuknovaInstallPrompt = event;
+  const button = document.getElementById("yuknovaInstall");
+  if (button && !window.matchMedia("(display-mode: standalone)").matches) button.style.display = "block";
+});
+document.getElementById("yuknovaInstall")?.addEventListener("click", async () => {
+  if (!yuknovaInstallPrompt) return;
+  yuknovaInstallPrompt.prompt();
+  await yuknovaInstallPrompt.userChoice;
+  yuknovaInstallPrompt = null;
+  document.getElementById("yuknovaInstall").style.display = "none";
+});
+window.addEventListener("appinstalled", () => {
+  const button = document.getElementById("yuknovaInstall");
+  if (button) button.style.display = "none";
+});
+</script>
 </body>
 </html>
