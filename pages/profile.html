@@ -1,7 +1,16 @@
 <!doctype html>
 <html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,follow"><title>YUKNOVA — Profilim</title><style>
 *{box-sizing:border-box}body{margin:0;font:16px Arial,sans-serif;background:#f3f7fc;color:#172b45}header{background:#102b4c;color:#fff;padding:17px 5%;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}header a{color:#fff;text-decoration:none;font-weight:bold}.brand{font-size:24px;color:#55b5ff}main{max-width:760px;margin:35px auto;padding:0 16px}.card{background:#fff;border:1px solid #e1eaf4;border-radius:18px;padding:24px;box-shadow:0 8px 24px #153b6010;margin-bottom:16px}h1{margin-top:0}label{display:block;font-weight:bold;margin:14px 0 6px}input{width:100%;padding:13px;border:1px solid #d6e1ee;border-radius:10px;font-size:16px}button,.btn{display:inline-block;background:#176fd0;color:white;border:0;border-radius:10px;padding:12px 17px;margin-top:12px;font-weight:bold;text-decoration:none;cursor:pointer}.muted{color:#65758b}.notice{padding:12px;background:#edf5ff;border-radius:10px;margin-top:12px;white-space:pre-wrap}@media(max-width:560px){.card{padding:18px}}
-</style></head><body><header><a class="brand" href="../index.html">YUKNOVA</a><a href="../index.html">Bosh sahifa</a><a href="login.html">Kirish</a></header><main><section class="card"><h1>👤 Profilim</h1><p class="muted">Shaxsiy ma’lumotlaringizni shu sahifada boshqaring.</p><div id="profileInfo" class="notice">Ma’lumot yuklanmoqda...</div><label for="fullName">Ism va familiya</label><input id="fullName" minlength="2" maxlength="80"><button id="saveName">Profilni saqlash</button><p id="nameMsg" class="muted"></p></section><section class="card"><h2>🔐 Parolni almashtirish</h2><label for="currentPassword">Amaldagi parol</label><input id="currentPassword" type="password" autocomplete="current-password"><label for="newPassword">Yangi parol (kamida 8 belgi)</label><input id="newPassword" type="password" minlength="8" maxlength="128" autocomplete="new-password"><button id="changePassword">Parolni almashtirish</button><p id="passwordMsg" class="muted"></p><button id="logout">Chiqish</button></section></main><script src="config.js"></script><script>
+</style><link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0866e8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="YUKNOVA">
+<style>
+#yuknovaInstall{display:none;position:fixed;right:16px;bottom:18px;z-index:9999;border:0;border-radius:999px;padding:13px 18px;background:#0866e8;color:#fff;font:700 14px Arial,sans-serif;box-shadow:0 8px 24px #10274635}
+</style>
+</head><body><header><a class="brand" href="../index.html">YUKNOVA</a><a href="../index.html">Bosh sahifa</a><a href="login.html">Kirish</a></header><main><section class="card"><h1>👤 Profilim</h1><p class="muted">Shaxsiy ma’lumotlaringizni shu sahifada boshqaring.</p><div id="profileInfo" class="notice">Ma’lumot yuklanmoqda...</div><label for="fullName">Ism va familiya</label><input id="fullName" minlength="2" maxlength="80"><button id="saveName">Profilni saqlash</button><p id="nameMsg" class="muted"></p></section><section class="card"><h2>🔐 Parolni almashtirish</h2><label for="currentPassword">Amaldagi parol</label><input id="currentPassword" type="password" autocomplete="current-password"><label for="newPassword">Yangi parol (kamida 8 belgi)</label><input id="newPassword" type="password" minlength="8" maxlength="128" autocomplete="new-password"><button id="changePassword">Parolni almashtirish</button><p id="passwordMsg" class="muted"></p><button id="logout">Chiqish</button></section></main><script src="config.js"></script><script>
 const API=window.YUKNOVA_API_URL,token=localStorage.getItem("mutx_token"),headers={"Content-Type":"application/json","Authorization":"Bearer "+token};
 async function req(path,opts={}){const r=await fetch(API+path,{...opts,headers:{...headers,...(opts.headers||{})}});let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.detail||"Server xatosi: "+r.status);return d}
 if(!token)location.href="login.html";
@@ -10,4 +19,28 @@ document.getElementById("saveName").onclick=async()=>{const msg=document.getElem
 document.getElementById("changePassword").onclick=async()=>{const msg=document.getElementById("passwordMsg");try{await req("/me/password",{method:"POST",body:JSON.stringify({current_password:document.getElementById("currentPassword").value,new_password:document.getElementById("newPassword").value})});msg.textContent="Parol almashtirildi. Qayta kirishingiz kerak.";localStorage.removeItem("mutx_token");setTimeout(()=>location.href="login.html",1200);}catch(e){msg.textContent=e.message;}};
 document.getElementById("logout").onclick=()=>{localStorage.removeItem("mutx_token");location.href="login.html";};
 </script><script src="i18n.js?v=20261212-3"></script>
+<button id="yuknovaInstall" type="button">YUKNOVA ilovasini o‘rnatish</button>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("/service-worker.js").catch((error) => console.warn("PWA service worker:", error)));
+}
+let yuknovaInstallPrompt = null;
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  yuknovaInstallPrompt = event;
+  const button = document.getElementById("yuknovaInstall");
+  if (button && !window.matchMedia("(display-mode: standalone)").matches) button.style.display = "block";
+});
+document.getElementById("yuknovaInstall")?.addEventListener("click", async () => {
+  if (!yuknovaInstallPrompt) return;
+  yuknovaInstallPrompt.prompt();
+  await yuknovaInstallPrompt.userChoice;
+  yuknovaInstallPrompt = null;
+  document.getElementById("yuknovaInstall").style.display = "none";
+});
+window.addEventListener("appinstalled", () => {
+  const button = document.getElementById("yuknovaInstall");
+  if (button) button.style.display = "none";
+});
+</script>
 </body></html>
