@@ -511,39 +511,40 @@ def admin_loads(user: User = Depends(current_user), db: Session = Depends(get_db
     return result
 
 
-class SuperAdminSetupIn(BaseModel):
+class AdminSetupIn(BaseModel):
     setup_key: str
 
 
-@app.post("/setup/superadmin")
-def setup_superadmin(
-    data: SuperAdminSetupIn,
+@app.post("/setup/admin")
+def setup_admin(
+    data: AdminSetupIn,
     user: User = Depends(current_user),
     db: Session = Depends(get_db),
 ):
-    # Birinchi Super Admin faqat Render Environment'dagi maxfiy kalit
-    # va SUPERADMIN_PHONE bilan mos kelgan ro'yxatdan o'tgan akkauntga beriladi.
-    expected_key = os.getenv("SUPERADMIN_SETUP_KEY", "")
-    expected_phone = os.getenv("SUPERADMIN_PHONE", "").strip()
+    # Birinchi oddiy admin faqat server Environment'dagi maxfiy kalit
+    # va ADMIN_PHONE bilan mos akkauntga beriladi. Ochiq ro'yxatdan o'tish yo'q.
+    expected_key = os.getenv("ADMIN_SETUP_KEY", "")
+    expected_phone = os.getenv("ADMIN_PHONE", "").strip()
     if not expected_key or not expected_phone:
-        raise HTTPException(status_code=503, detail="Super Admin sozlamalari serverda hali kiritilmagan")
+        raise HTTPException(status_code=503, detail="Admin sozlamalari serverda hali kiritilmagan")
     if not hmac.compare_digest(data.setup_key, expected_key):
         raise HTTPException(status_code=403, detail="Sozlash kaliti noto'g'ri")
     if user.phone != expected_phone:
-        raise HTTPException(status_code=403, detail="Bu akkaunt Super Admin uchun belgilangan emas")
-    if db.scalar(select(AdminAccess).where(AdminAccess.role == "superadmin")):
-        raise HTTPException(status_code=409, detail="Super Admin allaqachon sozlangan")
+        raise HTTPException(status_code=403, detail="Bu akkaunt admin uchun belgilangan emas")
+    if db.scalar(select(AdminAccess).where(AdminAccess.active.is_(True))):
+        raise HTTPException(status_code=409, detail="Admin allaqachon sozlangan")
+    permissions = ",".join(sorted(ALLOWED_ADMIN_PERMISSIONS))
     access = AdminAccess(
         user_id=user.id,
-        role="superadmin",
-        permissions="*",
+        role="admin",
+        permissions=permissions,
         active=True,
         created_by=user.id,
     )
     db.add(access)
-    db.add(AdminAudit(actor_id=user.id, action="superadmin_bootstrap", target_user_id=user.id))
+    db.add(AdminAudit(actor_id=user.id, action="admin_bootstrap", target_user_id=user.id))
     db.commit()
-    return {"success": True, "role": "superadmin", "message": "Super Admin sozlandi"}
+    return {"success": True, "role": "admin", "permissions": sorted(ALLOWED_ADMIN_PERMISSIONS)}
 
 
 @app.get("/admin/users")
