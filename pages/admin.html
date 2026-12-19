@@ -95,6 +95,27 @@ input{min-height:43px;padding:11px 13px!important;border-radius:11px!important;b
 <section class="card"><h3>Foydalanuvchilar</h3><input id="userSearch" placeholder="Ism, telefon yoki ID bo‘yicha qidirish"><button id="searchUsers">Qidirish</button><div id="users">Yuklanmoqda...</div></section>
 <section class="card"><h3>ID-karta / pasport tekshiruvi</h3><p class="muted">Bu bo‘lim identity.review ruxsatiga ega adminlarga ko‘rinadi. Hujjatlar maxfiy.</p><div id="identityQueue">Yuklanmoqda...</div></section>
 <section class="card"><h3>Shikoyatlar</h3><p class="muted">Faqat complaints.manage ruxsatiga ega adminlar ko‘ra oladi.</p><div id="complaints">Yuklanmoqda...</div></section>
+<section class="card" id="adminManagementCard">
+<h3>Adminlar va ruxsatlar</h3>
+<p class="muted">Faqat Super Admin yangi admin tayinlaydi yoki vakolatini bekor qiladi. Foydalanuvchi avval shaxsini tasdiqlagan bo‘lishi kerak.</p>
+<label for="adminUserId">Foydalanuvchi ID</label><input id="adminUserId" type="number" min="1" placeholder="Masalan: 12">
+<div class="checks" id="adminPermissions">
+<label><input type="checkbox" value="users.read"> Foydalanuvchilarni ko‘rish</label>
+<label><input type="checkbox" value="users.manage"> Foydalanuvchilarni boshqarish</label>
+<label><input type="checkbox" value="loads.read"> Yuklarni ko‘rish</label>
+<label><input type="checkbox" value="loads.manage"> Yuklarni boshqarish</label>
+<label><input type="checkbox" value="complaints.manage"> Shikoyatlarni boshqarish</label>
+<label><input type="checkbox" value="finance.read"> Moliya ma’lumotlari</label>
+<label><input type="checkbox" value="identity.review"> Hujjatlarni tekshirish</label>
+</div>
+<button id="grantAdmin">Admin tayinlash</button>
+<p id="adminManageMessage" class="muted" aria-live="polite"></p>
+</section>
+<section class="card" id="auditCard">
+<h3>Admin harakatlari tarixi</h3>
+<p class="muted">Super Admin uchun xavfsizlik auditi: kim, qachon va qanday amal bajargan.</p>
+<div id="audit">Audit ma’lumotlari yuklanmoqda...</div>
+</section>
 </main>  <script src="config.js"></script>
 <script>
 const API = window.YUKNOVA_API_URL,token=localStorage.getItem("mutx_token"),H={"Authorization":"Bearer "+token,"Content-Type":"application/json"},$=id=>document.getElementById(id);
@@ -143,7 +164,7 @@ async function loadUsers(){
  try{
   const term=$("userSearch").value.trim();
   const rows=await req("/admin/users"+(term?"?q="+encodeURIComponent(term):""));
-  root.innerHTML=rows.map(u=>'<div class="item"><b>'+esc(u.full_name)+'</b> · '+esc(u.phone)+'<br><span class="muted">ID: '+u.id+' | '+u.roles.map(esc).join(", ")+' | '+(u.verified?"Tasdiqlangan":"Tasdiqlanmagan")+'</span></div>').join("")||"Foydalanuvchilar yo‘q";
+  root.innerHTML=rows.map(u=>'<div class="item"><b>'+esc(u.full_name)+'</b> · '+esc(u.phone)+'<br><span class="muted">ID: '+u.id+' | '+u.roles.map(esc).join(", ")+' | '+(u.verified?"Tasdiqlangan":"Tasdiqlanmagan")+' | Admin: '+esc(u.admin_role||"yo‘q")+'</span></div>').join("")||"Foydalanuvchilar yo‘q";
  }catch(e){root.textContent=e.message;}
 }
 async function loadComplaints(){
@@ -161,10 +182,33 @@ async function init(){
   const a=await req("/admin/me");
   $("status").className="ok";
   $("status").textContent="Rol: "+a.role+" | Ruxsatlar: "+(a.permissions.join(", ")||"—");
-  await Promise.all([loadOverview(),loadLoads(),loadUsers(),loadComplaints(),loadIdentityReview()]);
+  const isSuper=a.role==="superadmin";
+  $("adminManagementCard").style.display=isSuper?"block":"none";
+  $("auditCard").style.display=isSuper?"block":"none";
+  await Promise.all([loadOverview(),loadLoads(),loadUsers(),loadComplaints(),loadIdentityReview(),...(isSuper?[loadAudit()]:[])]);
  }catch(e){$("status").className="error";$("status").textContent=e.message;}
 }
 async function decide(id){const decision=prompt("Admin qarorini yozing (kamida 5 belgi):");if(!decision)return;const penalty=Number(prompt("Jarima miqdori (so‘m), jarima bo‘lmasa 0:", "0"));if(!Number.isInteger(penalty)||penalty<0){alert("Jarima miqdori noto‘g‘ri");return}try{await req("/admin/complaints/"+id+"/decision",{method:"POST",body:JSON.stringify({decision,penalty_amount:penalty,status:"resolved"})});alert("Shikoyat ko‘rib chiqildi");init()}catch(e){alert(e.message)}}
 function esc(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-$("reload").onclick=init;$("searchUsers").onclick=init;$("logout").onclick=()=>{localStorage.removeItem("mutx_token");location.href="login.html"};init();
+
+async function loadAudit(){
+ const root=$("audit");root.textContent="Audit yuklanmoqda...";
+ try{
+  const rows=await req("/admin/audit");
+  root.innerHTML=rows.map(x=>'<div class="item"><b>'+esc(x.action)+'</b><br><span class="muted">Admin ID: '+x.actor_id+' · Maqsad foydalanuvchi ID: '+(x.target_user_id??"—")+' · '+esc(x.created_at||"")+'</span><br>'+esc(x.details||"")+'</div>').join("")||"Hozircha audit yozuvlari yo‘q.";
+ }catch(e){root.textContent=e.message;}
+}
+async function grantAdmin(){
+ const msg=$("adminManageMessage"),userId=Number($("adminUserId").value);
+ const permissions=[...$("adminPermissions").querySelectorAll("input:checked")].map(x=>x.value);
+ if(!Number.isInteger(userId)||userId<1){msg.textContent="To‘g‘ri foydalanuvchi ID kiriting.";return;}
+ if(!permissions.length){msg.textContent="Kamida bitta ruxsat tanlang.";return;}
+ if(!confirm("Tanlangan foydalanuvchiga admin vakolatini berasizmi?"))return;
+ try{
+  await req("/admin/admins",{method:"POST",body:JSON.stringify({user_id:userId,permissions})});
+  msg.className="ok";msg.textContent="Admin muvaffaqiyatli tayinlandi.";
+  await Promise.all([loadUsers(),loadAudit()]);
+ }catch(e){msg.className="error";msg.textContent=e.message;}
+}
+$("grantAdmin").onclick=grantAdmin;$("reload").onclick=init;$("searchUsers").onclick=init;$("logout").onclick=()=>{localStorage.removeItem("mutx_token");location.href="login.html"};init();
 </script></body></html>
