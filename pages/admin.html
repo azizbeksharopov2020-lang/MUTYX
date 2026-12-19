@@ -89,33 +89,13 @@ input{min-height:43px;padding:11px 13px!important;border-radius:11px!important;b
 </style>
 </head>
 <body><header><b>YUKNOVA | ADMIN</b><a href="cabinet.html">Kabinetga qaytish</a></header><main>
-<section class="card"><h2>Admin boshqaruv paneli</h2><p id="status" class="muted">Tekshirilmoqda...</p><button id="reload">Yangilash</button><button id="logout">Chiqish</button></section>
+<section class="card"><h2>YUKNOVA — Oddiy Admin boshqaruv paneli</h2><p id="status" class="muted">Tekshirilmoqda...</p><button id="reload">Yangilash</button><button id="logout">Chiqish</button></section>
 <section class="card"><h3>Platforma ko‘rsatkichlari</h3><div id="overview" class="checks">Yuklanmoqda...</div></section>
 <section class="card"><h3>Yuklar nazorati</h3><p class="muted">Oxirgi 200 ta yuk va ularning holati.</p><div id="loads">Yuklanmoqda...</div></section>
 <section class="card"><h3>Foydalanuvchilar</h3><input id="userSearch" placeholder="Ism, telefon yoki ID bo‘yicha qidirish"><button id="searchUsers">Qidirish</button><div id="users">Yuklanmoqda...</div></section>
 <section class="card"><h3>ID-karta / pasport tekshiruvi</h3><p class="muted">Bu bo‘lim identity.review ruxsatiga ega adminlarga ko‘rinadi. Hujjatlar maxfiy.</p><div id="identityQueue">Yuklanmoqda...</div></section>
 <section class="card"><h3>Shikoyatlar</h3><p class="muted">Faqat complaints.manage ruxsatiga ega adminlar ko‘ra oladi.</p><div id="complaints">Yuklanmoqda...</div></section>
-<section class="card" id="adminManagementCard">
-<h3>Adminlar va ruxsatlar</h3>
-<p class="muted">Faqat Super Admin yangi admin tayinlaydi yoki vakolatini bekor qiladi. Foydalanuvchi avval shaxsini tasdiqlagan bo‘lishi kerak.</p>
-<label for="adminUserId">Foydalanuvchi ID</label><input id="adminUserId" type="number" min="1" placeholder="Masalan: 12">
-<div class="checks" id="adminPermissions">
-<label><input type="checkbox" value="users.read"> Foydalanuvchilarni ko‘rish</label>
-<label><input type="checkbox" value="users.manage"> Foydalanuvchilarni boshqarish</label>
-<label><input type="checkbox" value="loads.read"> Yuklarni ko‘rish</label>
-<label><input type="checkbox" value="loads.manage"> Yuklarni boshqarish</label>
-<label><input type="checkbox" value="complaints.manage"> Shikoyatlarni boshqarish</label>
-<label><input type="checkbox" value="finance.read"> Moliya ma’lumotlari</label>
-<label><input type="checkbox" value="identity.review"> Hujjatlarni tekshirish</label>
-</div>
-<button id="grantAdmin">Admin tayinlash</button>
-<p id="adminManageMessage" class="muted" aria-live="polite"></p>
-</section>
-<section class="card" id="auditCard">
-<h3>Admin harakatlari tarixi</h3>
-<p class="muted">Super Admin uchun xavfsizlik auditi: kim, qachon va qanday amal bajargan.</p>
-<div id="audit">Audit ma’lumotlari yuklanmoqda...</div>
-</section>
+
 </main>  <script src="config.js"></script>
 <script>
 const API = window.YUKNOVA_API_URL,token=localStorage.getItem("mutx_token"),H={"Authorization":"Bearer "+token,"Content-Type":"application/json"},$=id=>document.getElementById(id);
@@ -182,10 +162,7 @@ async function init(){
   const a=await req("/admin/me");
   $("status").className="ok";
   $("status").textContent="Rol: "+a.role+" | Ruxsatlar: "+(a.permissions.join(", ")||"—");
-  const isSuper=a.role==="superadmin";
-  $("adminManagementCard").style.display=isSuper?"block":"none";
-  $("auditCard").style.display=isSuper?"block":"none";
-  await Promise.all([loadOverview(),loadLoads(),loadUsers(),loadComplaints(),loadIdentityReview(),...(isSuper?[loadAudit()]:[])]);
+  await Promise.all([loadOverview(),loadLoads(),loadUsers(),loadComplaints(),loadIdentityReview()]);
  }catch(e){$("status").className="error";$("status").textContent=e.message;}
 }
 async function decide(id){const decision=prompt("Admin qarorini yozing (kamida 5 belgi):");if(!decision)return;const penalty=Number(prompt("Jarima miqdori (so‘m), jarima bo‘lmasa 0:", "0"));if(!Number.isInteger(penalty)||penalty<0){alert("Jarima miqdori noto‘g‘ri");return}try{await req("/admin/complaints/"+id+"/decision",{method:"POST",body:JSON.stringify({decision,penalty_amount:penalty,status:"resolved"})});alert("Shikoyat ko‘rib chiqildi");init()}catch(e){alert(e.message)}}
