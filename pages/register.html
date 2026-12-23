@@ -38,7 +38,7 @@ input:focus,select:focus,textarea:focus{outline:3px solid #25a9ff2b!important;bo
 a{transition:color .2s,transform .2s}
 @media(max-width:600px){.card,.login-box,.register-box,.panel,.welcome{border-radius:18px!important;box-shadow:0 12px 25px #12365a17!important}button,.btn{min-height:44px}}
 </style>
-<style id="telegram-otp-style">.telegram-action{width:100%;min-height:46px;margin-top:8px;padding:11px 14px;border:0;border-radius:11px;background:#1688ef;color:#fff;font-weight:800;cursor:pointer}.telegram-help{margin-top:8px;color:#52647a;font-size:13px;line-height:1.5}#telegramCodeArea input{margin-top:10px}#telegramCodeArea[hidden]{display:none!important}</style>
+<style id="email-otp-style">#emailCodeArea input{margin-top:10px}#emailCodeArea[hidden]{display:none!important}</style>
 <style id="yuknova-advanced-3d">
 /* YUKNOVA advanced 3D surfaces */
 :root{--yn-depth:0 18px 36px rgba(5,28,57,.16),0 5px 0 rgba(10,65,116,.10),inset 0 1px 0 rgba(255,255,255,.9)}
@@ -114,88 +114,17 @@ header{backdrop-filter:blur(8px)}
         </p>
 
         <form id="registerForm">
-
-            <div class="form-group">
-                <label for="fullname">Ism va familiya</label>
-                <input
-                    type="text"
-                    id="fullname"
-                    placeholder="Masalan: Azizbek Sharopov"
-                    minlength="3"
-                    required
-                >
-            </div>
-
-            <div class="form-group">
-                <label for="phone">Telefon raqam</label>
-                <input
-                    type="tel"
-                    id="phone"
-                    placeholder="+998901234567"
-                    pattern="\+998[0-9]{9}"
-                    title="Telefon raqam +998901234567 ko‘rinishida bo‘lishi kerak"
-                    required
-                >
-            </div>
-
-
-            
-            <div class="form-group">
-                <label for="password">Parol</label>
-                <div class="password-wrap">
-                    <input type="password" id="password" placeholder="Kamida 8 ta belgi" minlength="8" required>
-                    <button type="button" class="toggle-password" data-target="password" aria-label="Parolni ko‘rsatish" aria-pressed="false">👁</button>
-                </div>
-            </div>
-
-            <div class="form-group">
-                <label for="confirmPassword">Parolni tasdiqlang</label>
-                <div class="password-wrap">
-                    <input type="password" id="confirmPassword" placeholder="Parolni qayta kiriting" minlength="8" required>
-                    <button type="button" class="toggle-password" data-target="confirmPassword" aria-label="Parolni ko‘rsatish" aria-pressed="false">👁</button>
-                </div>
-            </div>
-
-            <div class="form-group">
-                <label>Platformadagi rolingiz</label>
-
-                <div class="roles">
-
-                    <label class="role">
-                        <input
-                            type="checkbox"
-                            name="role"
-                            value="driver"
-                        >
-                        <span>🚚 Haydovchi</span>
-                    </label>
-
-                    <label class="role">
-                        <input
-                            type="checkbox"
-                            name="role"
-                            value="owner"
-                        >
-                        <span>📦 Yuk egasi</span>
-                    </label>
-
-                </div>
-            </div>
-         <div class="terms">
-                <input type="checkbox" id="agreement" required>
-                <label for="agreement">
-                    YUKNOVA foydalanish shartlari va maxfiylik siyosatiga roziman.
-                </label>
-            </div>
-
-            
-            </div>
-
-            <button type="submit" id="registerSubmit">Ro‘yxatdan o‘tish</button>
-
-            <div class="notice" id="notice"></div>
-
-        </form>
+  <div class="form-group"><label for="fullname">Ism va familiya</label><input type="text" id="fullname" placeholder="Ism va familiyangiz" minlength="2" required></div>
+  <div class="form-group"><label for="phone">Telefon raqam</label><input type="tel" id="phone" placeholder="+998901234567" pattern="\+998[0-9]{9}" required></div>
+  <div class="form-group"><label for="email">Gmail manzili</label><input type="email" id="email" placeholder="example@gmail.com" autocomplete="email" required></div>
+  <div class="form-group"><label>Platformadagi rolingiz</label><div class="roles">
+    <label class="role"><input type="checkbox" name="role" value="driver"><span>🚚 Haydovchi</span></label>
+    <label class="role"><input type="checkbox" name="role" value="owner"><span>📦 Yuk egasi</span></label>
+  </div></div>
+  <div class="terms"><input type="checkbox" id="agreement" required><label for="agreement">YUKNOVA foydalanish shartlari va maxfiylik siyosatiga roziman.</label></div>
+  <div class="form-group" id="emailCodeArea" hidden><label for="emailCode">Gmail’ga kelgan 6 xonali kod</label><input type="text" id="emailCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="123456"></div>
+  <button type="submit" id="registerSubmit">Gmail’ga kod yuborish</button><div class="notice" id="notice"></div>
+</form>
 
         <div class="bottom-text">
             Akkauntingiz bormi?
@@ -211,21 +140,23 @@ header{backdrop-filter:blur(8px)}
 
   <script src="config.js?v=20261127-otp3"></script>
 <script>
-const API = window.YUKNOVA_API_URL;
-const form = document.getElementById("registerForm");
-const notice = document.getElementById("notice");
-function normalizeUzPhone(value){
-  let digits=String(value||"").replace(/\D/g,"");
-  if(digits.length===9) digits="998"+digits;
-  return digits.length===12&&digits.startsWith("998")?"+"+digits:null;
-}
-const phoneInput=document.getElementById("phone");
-phoneInput.addEventListener("blur",()=>{const normalized=normalizeUzPhone(phoneInput.value);if(normalized)phoneInput.value=normalized;});
-const registerSubmit=document.getElementById("registerSubmit");
-
-function collectRegistration(){const password=document.getElementById("password").value;if(password.length<8)throw new Error("Parol kamida 8 ta belgidan iborat bo‘lsin.");if(password!==document.getElementById("confirmPassword").value)throw new Error("Parollar bir xil emas.");const roles=Array.from(document.querySelectorAll('input[name="role"]:checked')).map(x=>x.value);if(!roles.length)throw new Error("Kamida bitta rolni tanlang.");const phone=normalizeUzPhone(phoneInput.value);if(!phone)throw new Error("Telefon raqamni +998901234567 ko‘rinishida kiriting.");phoneInput.value=phone;return {full_name:document.getElementById("fullname").value.trim(),phone,password,roles};}
-document.querySelectorAll(".toggle-password").forEach(button=>{button.addEventListener("click",()=>{const field=document.getElementById(button.dataset.target),visible=field.type==="password";field.type=visible?"text":"password";button.textContent=visible?"🙈":"👁";button.setAttribute("aria-label",visible?"Parolni yashirish":"Parolni ko‘rsatish");button.setAttribute("aria-pressed",String(visible));});});
-form.addEventListener("submit",async(event)=>{event.preventDefault();notice.style.display="block";notice.className="notice";let payload;try{payload=collectRegistration();}catch(error){notice.classList.add("error");notice.textContent=error.message;return;}registerSubmit.disabled=true;registerSubmit.textContent="Hisob yaratilmoqda...";try{const response=await fetch(API+"/register",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const data=await response.json();if(!response.ok)throw new Error(data.detail||"Ro‘yxatdan o‘tishda xato.");localStorage.setItem("mutx_token",data.token);notice.classList.add("success");notice.textContent="Hisob yaratildi. Telefon raqami hozircha tasdiqlanmagan.";setTimeout(()=>{location.href=payload.roles.includes("owner")?"owner.html":"driver.html";},700);}catch(error){notice.classList.add("error");notice.textContent=error.message||"Server bilan aloqa yo‘q.";registerSubmit.disabled=false;registerSubmit.textContent="Ro‘yxatdan o‘tish";}});
+const API=window.YUKNOVA_API_URL,form=document.getElementById("registerForm"),notice=document.getElementById("notice"),submit=document.getElementById("registerSubmit");
+let challengeId=null;
+function normalizePhone(v){let d=String(v||"").replace(/\D/g,"");if(d.length===9)d="998"+d;return d.length===12&&d.startsWith("998")?"+"+d:null;}
+form.addEventListener("submit",async e=>{e.preventDefault();notice.style.display="block";notice.className="notice";submit.disabled=true;
+try{
+ const phone=normalizePhone(document.getElementById("phone").value);if(!phone)throw new Error("Telefonni +998901234567 ko‘rinishida kiriting.");
+ const email=document.getElementById("email").value.trim().toLowerCase(),full_name=document.getElementById("fullname").value.trim(),roles=Array.from(document.querySelectorAll('input[name="role"]:checked')).map(x=>x.value);
+ if(!challengeId){
+  if(!roles.length)throw new Error("Haydovchi yoki yuk egasi rolini tanlang.");
+  const r=await fetch(API+"/email/otp/start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({phone,email,purpose:"register",full_name,roles})});const d=await r.json();if(!r.ok)throw new Error(d.detail||"Kod yuborilmadi.");
+  challengeId=d.challenge_id;document.getElementById("emailCodeArea").hidden=false;document.getElementById("emailCode").required=true;submit.textContent="Kodni tasdiqlash va ro‘yxatdan o‘tish";notice.classList.add("success");notice.textContent="Kod Gmail’ingizga yuborildi. 5 daqiqa ichida kiriting.";return;
+ }
+ const code=document.getElementById("emailCode").value.trim(),r=await fetch(API+"/email/otp/verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({challenge_id:challengeId,code})}),d=await r.json();if(!r.ok)throw new Error(d.detail||"Kod tasdiqlanmadi.");
+ localStorage.setItem("mutx_token",d.token);notice.classList.add("success");notice.textContent="Gmail tasdiqlandi. Hisobingiz yaratildi.";setTimeout(()=>location.href=(d.user.roles||[]).includes("owner")?"owner.html":"driver.html",700);
+}catch(err){notice.classList.add("error");notice.textContent=err.message||"Server bilan aloqa yo‘q.";}
+finally{submit.disabled=false;}
+});
 </script>
 
 <script src="i18n.js?v=20261212-3"></script>
