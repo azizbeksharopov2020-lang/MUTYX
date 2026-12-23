@@ -1095,7 +1095,9 @@ def email_otp_verify(data: EmailOTPVerifyIn, db: Session = Depends(get_db)):
         user = db.scalar(select(User).where(User.phone == challenge.phone, User.email == challenge.email))
         if not user:
             raise HTTPException(status_code=401, detail="Akkaunt topilmadi yoki Gmail mos emas")
-    db.delete(challenge)
+    # Challenge qoldiriladi, lekin urinishlar limiti to‘ldiriladi: kod qayta ishlatilmaydi
+    # va 60 soniyalik qayta yuborish cheklovi saqlanadi.
+    challenge.attempts = 5
     db.commit()
     return {"success": True, "token": make_token(user.id), "user": user_public(user), "message": "Tasdiqlandi"}
 
