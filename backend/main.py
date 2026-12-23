@@ -1007,8 +1007,8 @@ def email_otp_start(data: EmailOTPStartIn, db: Session = Depends(get_db)):
     phone, email, purpose = data.phone.strip(), data.email.strip().lower(), data.purpose.strip().lower()
     if not PHONE_RE.fullmatch(phone):
         raise HTTPException(status_code=400, detail="Telefon raqam +998 formatida bo‘lishi kerak")
-    if not EMAIL_RE.fullmatch(email) or len(email) > 254:
-        raise HTTPException(status_code=400, detail="Gmail manzilini to‘g‘ri kiriting")
+    if not EMAIL_RE.fullmatch(email) or len(email) > 254 or not email.endswith(("@gmail.com", "@googlemail.com")):
+        raise HTTPException(status_code=400, detail="Faqat to‘g‘ri Gmail manzilini kiriting")
     if purpose not in {"register", "login"}:
         raise HTTPException(status_code=400, detail="Noto‘g‘ri amal turi")
     user = db.scalar(select(User).where(User.phone == phone))
