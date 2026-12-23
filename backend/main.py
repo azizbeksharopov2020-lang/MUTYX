@@ -23,12 +23,10 @@ from datetime import datetime, timedelta, timezone
 from typing import List, Optional
 
 import jwt
-from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, UploadFile
+from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.httpsredirect import HTTPSRedirectMiddleware
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from fastapi.responses import Response
-from cryptography.fernet import Fernet, InvalidToken
 from pydantic import BaseModel, Field, StringConstraints
 from typing_extensions import Annotated
 from openai import AsyncOpenAI
@@ -40,7 +38,6 @@ from sqlalchemy import (
     Float,
     ForeignKey,
     Integer,
-    LargeBinary,
     String,
     UniqueConstraint,
     create_engine,
@@ -106,10 +103,6 @@ ROLE_ALIASES = {
 }
 
 TRANSPORTS = {"Yuk mashinasi", "Gazel", "Fura / Tirkama", "Refrijerator", "Boshqa"}
-
-DOCUMENT_ENCRYPTION_KEY = os.getenv("DOCUMENT_ENCRYPTION_KEY", "").strip()
-document_cipher = Fernet(DOCUMENT_ENCRYPTION_KEY.encode()) if DOCUMENT_ENCRYPTION_KEY else None
-MAX_ID_DOCUMENT_BYTES = 5 * 1024 * 1024
 
 engine = create_engine(
     DATABASE_URL,
