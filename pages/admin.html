@@ -93,7 +93,6 @@ input{min-height:43px;padding:11px 13px!important;border-radius:11px!important;b
 <section class="card"><h3>Platforma ko‘rsatkichlari</h3><div id="overview" class="checks">Yuklanmoqda...</div></section>
 <section class="card"><h3>Yuklar nazorati</h3><p class="muted">Oxirgi 200 ta yuk va ularning holati.</p><div id="loads">Yuklanmoqda...</div></section>
 <section class="card"><h3>Foydalanuvchilar</h3><input id="userSearch" placeholder="Ism, telefon yoki ID bo‘yicha qidirish"><button id="searchUsers">Qidirish</button><div id="users">Yuklanmoqda...</div></section>
-<section class="card"><h3>ID-karta / pasport tekshiruvi</h3><p class="muted">Bu bo‘lim identity.review ruxsatiga ega adminlarga ko‘rinadi. Hujjatlar maxfiy.</p><div id="identityQueue">Yuklanmoqda...</div></section>
 <section class="card"><h3>Shikoyatlar</h3><p class="muted">Faqat complaints.manage ruxsatiga ega adminlar ko‘ra oladi.</p><div id="complaints">Yuklanmoqda...</div></section>
 
 </main>  <script src="config.js"></script>
@@ -106,7 +105,7 @@ async function loadOverview(){
   $("overview").innerHTML=[
    ["Foydalanuvchilar",x.users_total],["Jami yuklar",x.loads_total],
    ["Yangi yuklar",x.loads_new],["Faol buyurtmalar",x.loads_active],
-   ["Ochiq shikoyatlar",x.complaints_open],["Tekshiruvdagi hujjatlar",x.identity_pending]
+   ["Ochiq shikoyatlar",x.complaints_open]
   ].map(([k,v])=>'<div class="item"><b>'+esc(k)+'</b><br><strong style="font-size:24px">'+Number(v)+'</strong></div>').join("");
  }catch(e){$("overview").textContent=e.message;}
 }
@@ -120,31 +119,12 @@ async function loadLoads(){
   ).join("")||"Yuklar hozircha yo‘q.";
  }catch(e){$("loads").textContent=e.message;}
 }
-async function loadIdentityReview(){
- const root=$("identityQueue");root.textContent="Tekshiruvdagilar yuklanmoqda...";
- try{
-  const docs=await req("/admin/identity/documents");root.innerHTML="";
-  if(!docs.length){root.textContent="Tekshiruvda hujjatlar yo‘q.";return;}
-  for(const d of docs){
-   const card=document.createElement("div");card.className="item";
-   const title=document.createElement("b");title.textContent=d.full_name+" · "+d.phone+" · "+(d.document_type==="id_card"?"ID-karta":"Pasport");card.appendChild(title);
-   const meta=document.createElement("p");meta.className="muted";meta.textContent="Foydalanuvchi ID: "+d.user_id+" | Hujjat ID: "+d.id+" | "+(d.created_at||"");card.appendChild(meta);
-   const preview=document.createElement(d.mime_type==="application/pdf"?"iframe":"img");preview.style.width="100%";preview.style.maxWidth="520px";preview.style.height=d.mime_type==="application/pdf"?"480px":"auto";preview.style.maxHeight="480px";preview.style.objectFit="contain";preview.alt="Yuklangan hujjat";
-   const fileResponse=await fetch(API+"/admin/identity/documents/"+d.id+"/file",{headers:H});
-   if(!fileResponse.ok)throw Error("Hujjatni ochib bo‘lmadi: "+fileResponse.status);
-   const blob=await fileResponse.blob();preview.src=URL.createObjectURL(blob);card.appendChild(preview);
-   const approve=document.createElement("button");approve.textContent="Tasdiqlash";approve.onclick=async()=>{if(!confirm("Hujjatni tekshirdingizmi va tasdiqlaysizmi?"))return;try{await req("/admin/identity/documents/"+d.id+"/decision",{method:"POST",body:JSON.stringify({status:"approved"})});await loadIdentityReview();}catch(e){alert(e.message)}};
-   const reject=document.createElement("button");reject.textContent="Rad etish";reject.onclick=async()=>{const note=prompt("Rad etish sababini yozing:");if(!note)return;try{await req("/admin/identity/documents/"+d.id+"/decision",{method:"POST",body:JSON.stringify({status:"rejected",review_note:note})});await loadIdentityReview();}catch(e){alert(e.message)}};
-   card.append(approve,reject);root.appendChild(card);
-  }
- }catch(e){root.textContent=e.message;}
-}
 async function loadUsers(){
  const root=$("users");root.textContent="Yuklanmoqda...";
  try{
   const term=$("userSearch").value.trim();
   const rows=await req("/admin/users"+(term?"?q="+encodeURIComponent(term):""));
-  root.innerHTML=rows.map(u=>'<div class="item"><b>'+esc(u.full_name)+'</b> · '+esc(u.phone)+'<br><span class="muted">ID: '+u.id+' | '+u.roles.map(esc).join(", ")+' | '+(u.verified?"Tasdiqlangan":"Tasdiqlanmagan")+' | Admin: '+esc(u.admin_role||"yo‘q")+'</span></div>').join("")||"Foydalanuvchilar yo‘q";
+  root.innerHTML=rows.map(u=>'<div class="item"><b>'+esc(u.full_name)+'</b> · '+esc(u.phone)+'<br><span class="muted">ID: '+u.id+' | '+u.roles.map(esc).join(", ")+' | '+(u.verified?"Telefon tasdiqlangan":"Telefon tasdiqlanmagan")+' | Admin: '+esc(u.admin_role||"yo‘q")+'</span></div>').join("")||"Foydalanuvchilar yo‘q";
  }catch(e){root.textContent=e.message;}
 }
 async function loadComplaints(){
@@ -162,7 +142,7 @@ async function init(){
   const a=await req("/admin/me");
   $("status").className="ok";
   $("status").textContent="Rol: "+a.role+" | Ruxsatlar: "+(a.permissions.join(", ")||"—");
-  await Promise.all([loadOverview(),loadLoads(),loadUsers(),loadComplaints(),loadIdentityReview()]);
+  await Promise.all([loadOverview(),loadLoads(),loadUsers(),loadComplaints()]);
  }catch(e){$("status").className="error";$("status").textContent=e.message;}
 }
 async function decide(id){const decision=prompt("Admin qarorini yozing (kamida 5 belgi):");if(!decision)return;const penalty=Number(prompt("Jarima miqdori (so‘m), jarima bo‘lmasa 0:", "0"));if(!Number.isInteger(penalty)||penalty<0){alert("Jarima miqdori noto‘g‘ri");return}try{await req("/admin/complaints/"+id+"/decision",{method:"POST",body:JSON.stringify({decision,penalty_amount:penalty,status:"resolved"})});alert("Shikoyat ko‘rib chiqildi");init()}catch(e){alert(e.message)}}
