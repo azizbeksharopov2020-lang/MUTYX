@@ -90,6 +90,7 @@ input{min-height:43px;padding:11px 13px!important;border-radius:11px!important;b
 </head>
 <body><header><b>YUKNOVA | ADMIN</b><a href="cabinet.html">Kabinetga qaytish</a></header><main>
 <section class="card"><h2>YUKNOVA — Oddiy Admin boshqaruv paneli</h2><p id="status" class="muted">Tekshirilmoqda...</p><button id="reload">Yangilash</button><button id="logout">Chiqish</button></section>
+<section class="card" id="setupBox" hidden><h3>Birinchi adminni faollashtirish</h3><p class="muted">Bu bo‘lim faqat serverda belgilangan telefon raqami va maxfiy sozlash kaliti mos kelganda ishlaydi.</p><input id="setupKey" type="password" autocomplete="off" placeholder="ADMIN_SETUP_KEY maxfiy kaliti"><button id="setupAdmin" type="button">Adminni faollashtirish</button><p id="setupMessage" class="muted"></p></section>
 <section class="card"><h3>Platforma ko‘rsatkichlari</h3><div id="overview" class="checks">Yuklanmoqda...</div></section>
 <section class="card"><h3>Yuklar nazorati</h3><p class="muted">Oxirgi 200 ta yuk va ularning holati.</p><div id="loads">Yuklanmoqda...</div></section>
 <section class="card"><h3>Foydalanuvchilar</h3><input id="userSearch" placeholder="Ism, telefon yoki ID bo‘yicha qidirish"><button id="searchUsers">Qidirish</button><div id="users">Yuklanmoqda...</div></section>
@@ -97,8 +98,17 @@ input{min-height:43px;padding:11px 13px!important;border-radius:11px!important;b
 
 </main>  <script src="config.js"></script>
 <script>
-const API = window.YUKNOVA_API_URL,token=localStorage.getItem("mutx_token"),H={"Authorization":"Bearer "+token,"Content-Type":"application/json"},$=id=>document.getElementById(id);
-async function req(path,opt={}){const r=await fetch(API+path,{...opt,headers:{...H,...(opt.headers||{})}});let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.detail||"Server xatosi "+r.status);return d}
+const API=window.YUKNOVA_API_URL;
+const token=localStorage.getItem("mutx_token");
+const H={"Authorization":"Bearer "+token,"Content-Type":"application/json"};
+const $=id=>document.getElementById(id);
+async function req(path,opt={}){
+ const r=await fetch(API+path,{...opt,headers:{...H,...(opt.headers||{})}});
+ let d={};try{d=await r.json()}catch{}
+ if(!r.ok){const e=new Error(d.detail||"Server xatosi "+r.status);e.status=r.status;throw e;}
+ return d;
+}
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 async function loadOverview(){
  try{
   const x=await req("/admin/overview");
@@ -106,14 +116,14 @@ async function loadOverview(){
    ["Foydalanuvchilar",x.users_total],["Jami yuklar",x.loads_total],
    ["Yangi yuklar",x.loads_new],["Faol buyurtmalar",x.loads_active],
    ["Ochiq shikoyatlar",x.complaints_open]
-  ].map(([k,v])=>'<div class="item"><b>'+esc(k)+'</b><br><strong style="font-size:24px">'+Number(v)+'</strong></div>').join("");
+  ].map(([k,v])=>'<div class="item"><b>'+esc(k)+'</b><br><strong>'+Number(v)+'</strong></div>').join("");
  }catch(e){$("overview").textContent=e.message;}
 }
 async function loadLoads(){
  try{
   const rows=await req("/admin/loads");
   $("loads").innerHTML=rows.map(x=>'<div class="item"><b>Yuk #'+x.id+' · '+esc(x.cargo)+'</b><br>'+
-   esc(x.from_city)+' → '+esc(x.to_city)+' · '+esc(x.transport)+' · '+x.tonna+' t<br>'+
+   esc(x.from_city)+' → '+esc(x.to_city)+' · '+esc(x.transport)+' · '+Number(x.tonna)+' t<br>'+
    '<span class="muted">Egasi: '+esc(x.owner)+' · Haydovchi: '+esc(x.driver||"hali biriktirilmagan")+
    ' · Holat: '+esc(x.status)+' · Narx: '+Number(x.price).toLocaleString("uz-UZ")+' so‘m</span></div>'
   ).join("")||"Yuklar hozircha yo‘q.";
@@ -124,14 +134,16 @@ async function loadUsers(){
  try{
   const term=$("userSearch").value.trim();
   const rows=await req("/admin/users"+(term?"?q="+encodeURIComponent(term):""));
-  root.innerHTML=rows.map(u=>'<div class="item"><b>'+esc(u.full_name)+'</b> · '+esc(u.phone)+'<br><span class="muted">ID: '+u.id+' | '+u.roles.map(esc).join(", ")+' | '+(u.verified?"Telefon tasdiqlangan":"Telefon tasdiqlanmagan")+' | Admin: '+esc(u.admin_role||"yo‘q")+'</span></div>').join("")||"Foydalanuvchilar yo‘q";
+  root.innerHTML=rows.map(u=>'<div class="item"><b>'+esc(u.full_name)+'</b> · '+esc(u.phone)+'<br><span class="muted">ID: '+u.id+' | '+(u.roles||[]).map(esc).join(", ")+' | '+(u.verified?"Tasdiqlangan":"Tasdiqlanmagan")+'</span></div>').join("")||"Foydalanuvchilar yo‘q.";
  }catch(e){root.textContent=e.message;}
 }
 async function loadComplaints(){
  const root=$("complaints");root.textContent="Yuklanmoqda...";
  try{
   const rows=await req("/admin/complaints");
-  root.innerHTML=rows.map(c=>'<div class="item"><b>Shikoyat #'+c.id+' · Yuk #'+c.load_id+'</b><br>'+esc(c.reason)+'<br><span class="muted">Holat: '+esc(c.status)+' | Murojaatchi ID: '+c.reporter_id+'</span>'+(c.status==="open"?' <button data-complaint="'+c.id+'">Ko‘rib chiqish</button>':'<br>Qaror: '+esc(c.decision||"—")+' | Jarima: '+Number(c.penalty_amount||0).toLocaleString("uz-UZ")+' so‘m')+'</div>').join("")||"Shikoyatlar yo‘q.";
+  root.innerHTML=rows.map(c=>'<div class="item"><b>Shikoyat #'+c.id+' · Yuk #'+c.load_id+'</b><br>'+esc(c.reason)+'<br><span class="muted">Holat: '+esc(c.status)+' | Murojaatchi ID: '+c.reporter_id+'</span>'+
+   (c.status==="open"?' <button type="button" data-complaint="'+c.id+'">Ko‘rib chiqish</button>':'<br>Qaror: '+esc(c.decision||"—")+' | Jarima: '+Number(c.penalty_amount||0).toLocaleString("uz-UZ")+' so‘m')+'</div>'
+  ).join("")||"Shikoyatlar yo‘q.";
   root.querySelectorAll("[data-complaint]").forEach(b=>b.addEventListener("click",()=>decide(Number(b.dataset.complaint))));
  }catch(e){root.textContent=e.message;}
 }
@@ -140,32 +152,48 @@ async function init(){
  $("status").textContent="Admin vakolati tekshirilmoqda...";
  try{
   const a=await req("/admin/me");
+  $("setupBox").hidden=true;
   $("status").className="ok";
-  $("status").textContent="Rol: "+a.role+" | Ruxsatlar: "+(a.permissions.join(", ")||"—");
+  $("status").textContent="Admin panel faol | Rol: "+a.role+" | Barcha asosiy boshqaruv ruxsatlari tekshirildi.";
   await Promise.all([loadOverview(),loadLoads(),loadUsers(),loadComplaints()]);
- }catch(e){$("status").className="error";$("status").textContent=e.message;}
+ }catch(e){
+  if(e.status===403){
+   $("setupBox").hidden=false;
+   $("status").className="muted";
+   $("status").textContent="Bu akkauntda admin vakolati hali yo‘q. Birinchi adminni xavfsiz faollashtiring.";
+  }else{
+   $("status").className="error";
+   $("status").textContent=e.message;
+  }
+ }
 }
-async function decide(id){const decision=prompt("Admin qarorini yozing (kamida 5 belgi):");if(!decision)return;const penalty=Number(prompt("Jarima miqdori (so‘m), jarima bo‘lmasa 0:", "0"));if(!Number.isInteger(penalty)||penalty<0){alert("Jarima miqdori noto‘g‘ri");return}try{await req("/admin/complaints/"+id+"/decision",{method:"POST",body:JSON.stringify({decision,penalty_amount:penalty,status:"resolved"})});alert("Shikoyat ko‘rib chiqildi");init()}catch(e){alert(e.message)}}
-function esc(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-
-async function loadAudit(){
- const root=$("audit");root.textContent="Audit yuklanmoqda...";
+async function activateAdmin(){
+ const msg=$("setupMessage"),key=$("setupKey").value.trim();
+ if(!key){msg.className="error";msg.textContent="Maxfiy kalitni kiriting.";return;}
+ const btn=$("setupAdmin");btn.disabled=true;msg.textContent="Tekshirilmoqda...";
  try{
-  const rows=await req("/admin/audit");
-  root.innerHTML=rows.map(x=>'<div class="item"><b>'+esc(x.action)+'</b><br><span class="muted">Admin ID: '+x.actor_id+' · Maqsad foydalanuvchi ID: '+(x.target_user_id??"—")+' · '+esc(x.created_at||"")+'</span><br>'+esc(x.details||"")+'</div>').join("")||"Hozircha audit yozuvlari yo‘q.";
- }catch(e){root.textContent=e.message;}
-}
-async function grantAdmin(){
- const msg=$("adminManageMessage"),userId=Number($("adminUserId").value);
- const permissions=[...$("adminPermissions").querySelectorAll("input:checked")].map(x=>x.value);
- if(!Number.isInteger(userId)||userId<1){msg.textContent="To‘g‘ri foydalanuvchi ID kiriting.";return;}
- if(!permissions.length){msg.textContent="Kamida bitta ruxsat tanlang.";return;}
- if(!confirm("Tanlangan foydalanuvchiga admin vakolatini berasizmi?"))return;
- try{
-  await req("/admin/admins",{method:"POST",body:JSON.stringify({user_id:userId,permissions})});
-  msg.className="ok";msg.textContent="Admin muvaffaqiyatli tayinlandi.";
-  await Promise.all([loadUsers(),loadAudit()]);
+  await req("/setup/admin",{method:"POST",body:JSON.stringify({setup_key:key})});
+  $("setupKey").value="";
+  msg.className="ok";msg.textContent="Admin faollashtirildi.";
+  await init();
  }catch(e){msg.className="error";msg.textContent=e.message;}
+ finally{btn.disabled=false;}
 }
-$("grantAdmin").onclick=grantAdmin;$("reload").onclick=init;$("searchUsers").onclick=init;$("logout").onclick=()=>{localStorage.removeItem("mutx_token");location.href="login.html"};init();
+async function decide(id){
+ const decision=prompt("Admin qarorini yozing (kamida 5 belgi):");
+ if(!decision)return;
+ const raw=prompt("Jarima miqdori (so‘m), jarima bo‘lmasa 0:","0");
+ if(raw===null)return;
+ const penalty=Number(raw);
+ if(!Number.isInteger(penalty)||penalty<0){alert("Jarima miqdori noto‘g‘ri");return;}
+ try{
+  await req("/admin/complaints/"+id+"/decision",{method:"POST",body:JSON.stringify({decision,penalty_amount:penalty,status:"resolved"})});
+  alert("Shikoyat ko‘rib chiqildi.");await init();
+ }catch(e){alert(e.message);}
+}
+$("setupAdmin").addEventListener("click",activateAdmin);
+$("reload").addEventListener("click",init);
+$("searchUsers").addEventListener("click",loadUsers);
+$("logout").addEventListener("click",()=>{localStorage.removeItem("mutx_token");location.href="login.html";});
+init();
 </script></body></html>
