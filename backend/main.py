@@ -81,9 +81,13 @@ _default_origins = [
     "https://azizbeksharopov2020-lang.github.io",
     "https://yuknova.uz",
     "https://www.yuknova.uz",
-    "http://127.0.0.1:5500",
-    "http://localhost:5500",
 ]
+# Local manzillar faqat Render bo'lmagan ishlab chiqish muhitida ruxsat etiladi.
+if not os.getenv("RENDER"):
+    _default_origins.extend([
+        "http://127.0.0.1:5500",
+        "http://localhost:5500",
+    ])
 _custom_origins = [
     origin.strip().rstrip("/")
     for origin in os.getenv("YUKNOVA_FRONTEND_ORIGINS", os.getenv("MUTX_FRONTEND_ORIGINS", "")).split(",")
