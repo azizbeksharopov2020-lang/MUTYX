@@ -130,6 +130,7 @@ class User(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     full_name: Mapped[str] = mapped_column(String(80))
     phone: Mapped[str] = mapped_column(String(20), unique=True, index=True)
+    email: Mapped[Optional[str]] = mapped_column(String(254), unique=True, index=True, nullable=True)
     password_hash: Mapped[str] = mapped_column(String(300))
     roles: Mapped[str] = mapped_column(String(40))  # "driver", "owner" yoki "driver,owner"
     verified: Mapped[bool] = mapped_column(default=False)
@@ -146,6 +147,20 @@ class TelegramRegistration(Base):
     chat_id: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
     verified_token_hash: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
     verified_until: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class EmailOTP(Base):
+    __tablename__ = "mutx_email_otps"
+    challenge_id: Mapped[str] = mapped_column(String(48), primary_key=True)
+    phone: Mapped[str] = mapped_column(String(20), index=True)
+    email: Mapped[str] = mapped_column(String(254), index=True)
+    purpose: Mapped[str] = mapped_column(String(12))
+    full_name: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)
+    roles: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
+    code_hash: Mapped[str] = mapped_column(String(64))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
 
 
 class Load(Base):
@@ -234,6 +249,16 @@ def migrate_load_location_columns():
                 connection.execute(text(f"ALTER TABLE mutx_loads ADD COLUMN {name} FLOAT"))
 
 migrate_load_location_columns()
+
+def migrate_user_email_column():
+    from sqlalchemy import inspect, text
+    columns = {c["name"] for c in inspect(engine).get_columns("mutx_users")}
+    with engine.begin() as connection:
+        if "email" not in columns:
+            connection.execute(text("ALTER TABLE mutx_users ADD COLUMN email VARCHAR(254)"))
+        connection.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_mutx_users_email ON mutx_users (email)"))
+
+migrate_user_email_column()
 
 
 def get_db():
@@ -359,6 +384,7 @@ def user_public(user: User) -> dict:
         "id": user.id,
         "full_name": user.full_name,
         "phone": user.phone,
+        "email": user.email,
         "roles": role_list(user),
         "verified": user.verified,
         "created_at": user.created_at.isoformat() if user.created_at else None,
@@ -936,8 +962,146 @@ def telegram_register_verify(data: TelegramVerifyIn, db: Session = Depends(get_d
     return {"verified": True, "verification_token": ticket}
 
 
+
+# Gmail OTP authentication
+SMTP_EMAIL = os.getenv("SMTP_EMAIL", "").strip()
+SMTP_APP_PASSWORD = os.getenv("SMTP_APP_PASSWORD", "").replace(" ", "").strip()
+EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]{2,}$")
+
+class EmailOTPStartIn(BaseModel):
+    phone: str
+    email: str
+    purpose: str
+    full_name: Optional[str] = None
+    roles: Optional[List[str]] = None
+
+class EmailOTPVerifyIn(BaseModel):
+    challenge_id: str
+    code: str
+
+def send_yuknova_email_code(recipient: str, code: str):
+    if not SMTP_EMAIL or not SMTP_APP_PASSWORD:
+        raise HTTPException(status_code=503, detail="Gmail yuborish sozlanmagan. Render Environment sozlamalarini tekshiring.")
+    from email.message import EmailMessage
+    import smtplib
+    message = EmailMessage()
+    message["Subject"] = "YUKNOVA tasdiqlash kodi"
+    message["From"] = SMTP_EMAIL
+    message["To"] = recipient
+    message.set_content(
+        f"YUKNOVA tasdiqlash kodingiz: {code}\n\n"
+        "Kod 5 daqiqa amal qiladi. Uni hech kimga bermang. "
+        "Agar bu so‘rovni Siz boshlamagan bo‘lsangiz, xatni e’tiborsiz qoldiring."
+    )
+    try:
+        with smtplib.SMTP("smtp.gmail.com", 587, timeout=20) as server:
+            server.starttls()
+            server.login(SMTP_EMAIL, SMTP_APP_PASSWORD)
+            server.send_message(message)
+    except Exception:
+        logger.exception("YUKNOVA Gmail OTP delivery failed")
+        raise HTTPException(status_code=502, detail="Gmail’ga kod yuborilmadi. Email sozlamalarini tekshiring.")
+
+@app.post("/email/otp/start")
+def email_otp_start(data: EmailOTPStartIn, db: Session = Depends(get_db)):
+    phone, email, purpose = data.phone.strip(), data.email.strip().lower(), data.purpose.strip().lower()
+    if not PHONE_RE.fullmatch(phone):
+        raise HTTPException(status_code=400, detail="Telefon raqam +998 formatida bo‘lishi kerak")
+    if not EMAIL_RE.fullmatch(email) or len(email) > 254:
+        raise HTTPException(status_code=400, detail="Gmail manzilini to‘g‘ri kiriting")
+    if purpose not in {"register", "login"}:
+        raise HTTPException(status_code=400, detail="Noto‘g‘ri amal turi")
+    user = db.scalar(select(User).where(User.phone == phone))
+    if purpose == "register":
+        if user:
+            raise HTTPException(status_code=409, detail="Bu telefon raqam allaqachon ro‘yxatdan o‘tgan")
+        if db.scalar(select(User).where(User.email == email)):
+            raise HTTPException(status_code=409, detail="Bu Gmail boshqa akkauntga ulangan")
+        full_name = (data.full_name or "").strip()
+        if not 2 <= len(full_name) <= 80:
+            raise HTTPException(status_code=400, detail="Ism va familiyani to‘g‘ri kiriting")
+        roles = []
+        for role in data.roles or []:
+            normalized = ROLE_ALIASES.get(role.strip().lower())
+            if normalized and normalized not in roles:
+                roles.append(normalized)
+        if not roles:
+            raise HTTPException(status_code=400, detail="Haydovchi yoki yuk egasi rolini tanlang")
+    else:
+        if not user or not user.email:
+            raise HTTPException(status_code=409, detail="Bu akkauntga Gmail hali biriktirilmagan. Yordam xizmatiga murojaat qiling.")
+        if user.email.lower() != email:
+            raise HTTPException(status_code=401, detail="Telefon raqam va Gmail mos kelmadi")
+        full_name, roles = None, []
+    recent = db.scalar(select(EmailOTP).where(EmailOTP.email == email).order_by(EmailOTP.created_at.desc()))
+    if recent:
+        created = recent.created_at if recent.created_at.tzinfo else recent.created_at.replace(tzinfo=timezone.utc)
+        if (utcnow() - created).total_seconds() < 60:
+            raise HTTPException(status_code=429, detail="Yangi kod yuborishdan oldin 60 soniya kuting")
+    for old in db.scalars(select(EmailOTP).where(EmailOTP.email == email)):
+        db.delete(old)
+    challenge_id = secrets.token_urlsafe(24)
+    code = f"{secrets.randbelow(1000000):06d}"
+    code_hash = hashlib.sha256((challenge_id + code + SECRET_KEY).encode()).hexdigest()
+    challenge = EmailOTP(
+        challenge_id=challenge_id, phone=phone, email=email, purpose=purpose,
+        full_name=full_name, roles=",".join(roles) if roles else None,
+        code_hash=code_hash, expires_at=utcnow() + timedelta(minutes=5), attempts=0,
+    )
+    db.add(challenge)
+    db.commit()
+    try:
+        send_yuknova_email_code(email, code)
+    except HTTPException:
+        db.delete(challenge)
+        db.commit()
+        raise
+    return {"success": True, "challenge_id": challenge_id, "expires_in": 300, "message": "Tasdiqlash kodi emailingizga yuborildi"}
+
+@app.post("/email/otp/verify")
+def email_otp_verify(data: EmailOTPVerifyIn, db: Session = Depends(get_db)):
+    challenge = db.get(EmailOTP, data.challenge_id)
+    if not challenge:
+        raise HTTPException(status_code=400, detail="Tasdiqlash so‘rovi topilmadi. Qayta kod oling.")
+    expiry = challenge.expires_at if challenge.expires_at.tzinfo else challenge.expires_at.replace(tzinfo=timezone.utc)
+    if expiry < utcnow():
+        db.delete(challenge)
+        db.commit()
+        raise HTTPException(status_code=400, detail="Kod muddati tugadi. Qayta kod oling.")
+    if challenge.attempts >= 5:
+        raise HTTPException(status_code=429, detail="Urinishlar soni tugadi. Yangi kod oling.")
+    expected = hashlib.sha256((challenge.challenge_id + data.code + SECRET_KEY).encode()).hexdigest()
+    if not re.fullmatch(r"[0-9]{6}", data.code or "") or not hmac.compare_digest(expected, challenge.code_hash):
+        challenge.attempts += 1
+        db.commit()
+        raise HTTPException(status_code=400, detail="Tasdiqlash kodi noto‘g‘ri")
+    if challenge.purpose == "register":
+        if db.scalar(select(User).where(or_(User.phone == challenge.phone, User.email == challenge.email))):
+            raise HTTPException(status_code=409, detail="Telefon yoki Gmail avval ro‘yxatdan o‘tgan")
+        user = User(
+            full_name=challenge.full_name or "YUKNOVA foydalanuvchisi",
+            phone=challenge.phone, email=challenge.email,
+            password_hash=hash_password(secrets.token_urlsafe(48)),
+            roles=challenge.roles or "driver", verified=True,
+        )
+        db.add(user)
+        try:
+            db.commit()
+        except IntegrityError:
+            db.rollback()
+            raise HTTPException(status_code=409, detail="Telefon yoki Gmail avval ro‘yxatdan o‘tgan")
+        db.refresh(user)
+    else:
+        user = db.scalar(select(User).where(User.phone == challenge.phone, User.email == challenge.email))
+        if not user:
+            raise HTTPException(status_code=401, detail="Akkaunt topilmadi yoki Gmail mos emas")
+    db.delete(challenge)
+    db.commit()
+    return {"success": True, "token": make_token(user.id), "user": user_public(user), "message": "Tasdiqlandi"}
+
 @app.post("/register")
 def register(data: RegisterIn, db: Session = Depends(get_db)):
+    raise HTTPException(status_code=410, detail="Parol orqali ro‘yxatdan o‘tish o‘chirilgan. Gmail kodi orqali davom eting.")
     full_name = data.full_name.strip()
     phone = data.phone.strip()
 
@@ -1006,6 +1170,7 @@ def register(data: RegisterIn, db: Session = Depends(get_db)):
 
 @app.post("/login")
 def login(data: LoginIn, db: Session = Depends(get_db)):
+    raise HTTPException(status_code=410, detail="Parol orqali kirish o‘chirilgan. Gmail kodi orqali davom eting.")
     phone = data.phone.strip()
     check_throttle(phone)
 
