@@ -963,10 +963,10 @@ def telegram_register_verify(data: TelegramVerifyIn, db: Session = Depends(get_d
 
 
 
-# Gmail OTP authentication
-SMTP_EMAIL = os.getenv("SMTP_EMAIL", "").strip()
-SMTP_APP_PASSWORD = os.getenv("SMTP_APP_PASSWORD", "").replace(" ", "").strip()
-EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]{2,}$")
+# Email OTP delivery via Resend API (HTTPS)
+RESEND_API_KEY = os.getenv("RESEND_API_KEY", "").strip()
+RESEND_FROM_EMAIL = os.getenv("RESEND_FROM_EMAIL", "YUKNOVA <onboarding@resend.dev>").strip()
+EMAIL_RE = re.compile(r"^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$")
 
 class EmailOTPStartIn(BaseModel):
     phone: str
@@ -980,27 +980,44 @@ class EmailOTPVerifyIn(BaseModel):
     code: str
 
 def send_yuknova_email_code(recipient: str, code: str):
-    if not SMTP_EMAIL or not SMTP_APP_PASSWORD:
-        raise HTTPException(status_code=503, detail="Gmail yuborish sozlanmagan. Render Environment sozlamalarini tekshiring.")
-    from email.message import EmailMessage
-    import smtplib
-    message = EmailMessage()
-    message["Subject"] = "YUKNOVA tasdiqlash kodi"
-    message["From"] = SMTP_EMAIL
-    message["To"] = recipient
-    message.set_content(
-        f"YUKNOVA tasdiqlash kodingiz: {code}\n\n"
-        "Kod 5 daqiqa amal qiladi. Uni hech kimga bermang. "
-        "Agar bu so‘rovni Siz boshlamagan bo‘lsangiz, xatni e’tiborsiz qoldiring."
+    if not RESEND_API_KEY:
+        raise HTTPException(status_code=503, detail="Email yuborish sozlanmagan. Render Environment'da RESEND_API_KEY ni kiriting.")
+    payload = {
+        "from": RESEND_FROM_EMAIL,
+        "to": [recipient],
+        "subject": "YUKNOVA tasdiqlash kodi",
+        "text": (
+            f"YUKNOVA tasdiqlash kodingiz: {code}\\n\\n"
+            "Kod 5 daqiqa amal qiladi. Uni hech kimga bermang. "
+            "Agar bu so‘rovni Siz boshlamagan bo‘lsangiz, xatni e’tiborsiz qoldiring."
+        ),
+    }
+    request = urllib.request.Request(
+        "https://api.resend.com/emails",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {RESEND_API_KEY}",
+            "Content-Type": "application/json",
+            "User-Agent": "YUKNOVA-API",
+        },
+        method="POST",
     )
     try:
-        with smtplib.SMTP("smtp.gmail.com", 587, timeout=20) as server:
-            server.starttls()
-            server.login(SMTP_EMAIL, SMTP_APP_PASSWORD)
-            server.send_message(message)
+        with urllib.request.urlopen(request, timeout=20) as response:
+            result = json.loads(response.read().decode("utf-8"))
+        if not result.get("id"):
+            logger.error("Resend API returned no email id: %s", result)
+            raise HTTPException(status_code=502, detail="Email xizmati xat yuborganini tasdiqlamadi.")
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")[:1000]
+        logger.error("YUKNOVA Resend API error %s: %s", exc.code, detail)
+        raise HTTPException(status_code=502, detail="Resend email yuborishni rad etdi. Domen va API kalitini tekshiring.")
+    except HTTPException:
+        raise
     except Exception:
-        logger.exception("YUKNOVA Gmail OTP delivery failed")
-        raise HTTPException(status_code=502, detail="Gmail’ga kod yuborilmadi. Email sozlamalarini tekshiring.")
+        logger.exception("YUKNOVA Resend email delivery failed")
+        raise HTTPException(status_code=502, detail="Email xizmatiga ulanib bo‘lmadi. Render Logs ni tekshiring.")
+
 
 @app.post("/email/otp/start")
 def email_otp_start(data: EmailOTPStartIn, db: Session = Depends(get_db)):
