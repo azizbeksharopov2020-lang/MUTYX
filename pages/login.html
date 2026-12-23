@@ -108,32 +108,11 @@ header{backdrop-filter:blur(8px)}
         </p>
 
         <form id="loginForm">
-
-            <div class="form-group">
-                <label for="phone">Telefon raqam</label>
-                <input
-                    type="tel"
-                    id="phone"
-                    placeholder="+998901234567"
-                    pattern="\+998[0-9]{9}"
-                    required
-                >
-            </div>
-
-            <div class="form-group">
-                <label for="password">Parol</label>
-                <div class="password-wrap">
-                    <input type="password" id="password" placeholder="Parolingizni kiriting" required>
-                    <button type="button" class="toggle-password" data-target="password" aria-label="Parolni ko‘rsatish" aria-pressed="false">👁</button>
-                </div>
-            </div>
-
-            <button type="submit">
-                Kirish
-            </button>
-<div class="message" id="message"></div>
-
-        </form>
+ <div class="form-group"><label for="phone">Telefon raqam</label><input type="tel" id="phone" placeholder="+998901234567" pattern="\+998[0-9]{9}" required></div>
+ <div class="form-group"><label for="email">Gmail manzili</label><input type="email" id="email" placeholder="example@gmail.com" autocomplete="email" required></div>
+ <div class="form-group" id="loginCodeArea" hidden><label for="emailCode">Gmail’ga kelgan 6 xonali kod</label><input type="text" id="emailCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="123456"></div>
+ <button type="submit" id="loginSubmit">Gmail’ga kod yuborish</button><div class="message" id="message"></div>
+</form>
 
         <div class="bottom-text">
             Akkauntingiz yo‘qmi?
@@ -149,38 +128,18 @@ header{backdrop-filter:blur(8px)}
 
   <script src="config.js"></script>
 <script>
-const API = window.YUKNOVA_API_URL;
-function normalizeUzPhone(value){
-  let digits=String(value||"").replace(/\D/g,"");
-  if(digits.length===9) digits="998"+digits;
-  return digits.length===12&&digits.startsWith("998")?"+"+digits:null;
-}
-const phoneInput=document.getElementById("phone");
-phoneInput.addEventListener("blur",()=>{const normalized=normalizeUzPhone(phoneInput.value);if(normalized)phoneInput.value=normalized;});
-
-document.querySelectorAll(".toggle-password").forEach(button => {
-  button.addEventListener("click", () => {
-    const field = document.getElementById(button.dataset.target);
-    const visible = field.type === "password";
-    field.type = visible ? "text" : "password";
-    button.textContent = visible ? "🙈" : "👁";
-    button.setAttribute("aria-label", visible ? "Parolni yashirish" : "Parolni ko‘rsatish");
-    button.setAttribute("aria-pressed", String(visible));
-  });
-});
-document.getElementById("loginForm").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const message = document.getElementById("message"); message.style.display = "block";
-  const btn = event.currentTarget.querySelector('button[type="submit"]'); btn.disabled = true; btn.textContent = "Tekshirilmoqda...";
-  try {
-    const response = await fetch(API + "/login", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({phone:normalizeUzPhone(phoneInput.value)||phoneInput.value.trim(),password:document.getElementById("password").value})});
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.detail || "Kirish amalga oshmadi.");
-    localStorage.setItem("mutx_token", data.token);
-    message.textContent = "Tizimga muvaffaqiyatli kirdingiz.";
-    setTimeout(async()=>{const auth={Authorization:"Bearer "+data.token};try{const admin=await fetch(API+"/admin/me",{headers:auth});if(admin.ok){const a=await admin.json();location.href=a.role==="superadmin"?"superadmin.html":"admin.html";return;}}catch(e){}try{const me=await fetch(API+"/me",{headers:auth});const user=await me.json();const roles=user.roles||[];location.href=roles.includes("owner")?"owner.html":roles.includes("driver")?"driver.html":"owner.html";}catch(e){location.href="owner.html";}},300);
-  } catch (error) { message.textContent = error.message || "Server bilan aloqa yo‘q."; }
-  finally { btn.disabled = false; btn.textContent = "Kirish"; }
+const API=window.YUKNOVA_API_URL,form=document.getElementById("loginForm"),message=document.getElementById("message"),submit=document.getElementById("loginSubmit");let challengeId=null;
+function normalizePhone(v){let d=String(v||"").replace(/\D/g,"");if(d.length===9)d="998"+d;return d.length===12&&d.startsWith("998")?"+"+d:null;}
+form.addEventListener("submit",async e=>{e.preventDefault();message.style.display="block";message.className="message";submit.disabled=true;
+try{
+ const phone=normalizePhone(document.getElementById("phone").value);if(!phone)throw new Error("Telefonni +998901234567 ko‘rinishida kiriting.");
+ const email=document.getElementById("email").value.trim().toLowerCase();
+ if(!challengeId){const r=await fetch(API+"/email/otp/start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({phone,email,purpose:"login"})}),d=await r.json();if(!r.ok)throw new Error(d.detail||"Kod yuborilmadi.");challengeId=d.challenge_id;document.getElementById("loginCodeArea").hidden=false;document.getElementById("emailCode").required=true;submit.textContent="Kodni tasdiqlash va kirish";message.textContent="Kod Gmail’ingizga yuborildi.";return;}
+ const code=document.getElementById("emailCode").value.trim(),r=await fetch(API+"/email/otp/verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({challenge_id:challengeId,code})}),d=await r.json();if(!r.ok)throw new Error(d.detail||"Kod tasdiqlanmadi.");
+ localStorage.setItem("mutx_token",d.token);message.textContent="Tizimga muvaffaqiyatli kirdingiz.";
+ setTimeout(async()=>{const auth={Authorization:"Bearer "+d.token};try{const a=await fetch(API+"/admin/me",{headers:auth});if(a.ok){const x=await a.json();location.href=x.role==="superadmin"?"superadmin.html":"admin.html";return;}const me=await fetch(API+"/me",{headers:auth}),u=await me.json();location.href=(u.roles||[]).includes("owner")?"owner.html":"driver.html";}catch(_){location.href="owner.html";}},300);
+}catch(err){message.textContent=err.message||"Server bilan aloqa yo‘q.";}
+finally{submit.disabled=false;}
 });
 </script>
 
