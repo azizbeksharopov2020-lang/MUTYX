@@ -443,7 +443,15 @@ def load_public(load: Load, viewer_id: int) -> dict:
 # Ilova
 # ----------------------------------------------------------------------------
 
-app = FastAPI(title="YUKNOVA API")
+# Ishlab chiqarish muhitida interaktiv API hujjatlarini ommaga ko'rsatmaymiz.
+# Lokal ishlab chiqishda /docs va /openapi.json saqlanadi.
+IS_PRODUCTION = bool(os.getenv("RENDER"))
+app = FastAPI(
+    title="YUKNOVA API",
+    docs_url=None if IS_PRODUCTION else "/docs",
+    redoc_url=None if IS_PRODUCTION else "/redoc",
+    openapi_url=None if IS_PRODUCTION else "/openapi.json",
+)
 
 if os.getenv("RENDER"):
     app.add_middleware(HTTPSRedirectMiddleware)
@@ -463,10 +471,9 @@ async def security_headers(request, call_next):
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
-    # Permit the production YUKNOVA apex/www subdomains even if the browser
-    # reaches the site through a redirect or an additional first-party subdomain.
-    allow_methods=["*"],
-    allow_headers=["*"],
+    # Faqat frontend/API ishlatadigan HTTP metodlari va sarlavhalari.
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 
 
