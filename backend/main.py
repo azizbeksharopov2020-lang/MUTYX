@@ -966,7 +966,7 @@ def telegram_register_verify(data: TelegramVerifyIn, db: Session = Depends(get_d
 # Email OTP delivery via Resend API (HTTPS)
 RESEND_API_KEY = os.getenv("RESEND_API_KEY", "").strip()
 RESEND_FROM_EMAIL = os.getenv("RESEND_FROM_EMAIL", "YUKNOVA <onboarding@resend.dev>").strip()
-EMAIL_RE = re.compile(r"^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$")
+EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]{2,}$")
 
 class EmailOTPStartIn(BaseModel):
     phone: str
