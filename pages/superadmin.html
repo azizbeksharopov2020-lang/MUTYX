@@ -88,27 +88,157 @@ input{min-height:43px;padding:11px 13px!important;border-radius:11px!important;b
 @media(max-width:420px){main>.card{padding:17px!important}#overview{grid-template-columns:1fr 1fr}#overview .item strong{font-size:23px!important}header{min-height:62px}}
 </style>
 </head>
-<body><header><b>YUKNOVA | SUPER ADMIN</b><a href="cabinet.html">Kabinetga qaytish</a></header><main>
-<section class="card"><h2>Super Admin boshqaruvi</h2><p id="status" class="muted">Vakolat tekshirilmoqda...</p><button id="reload">Yangilash</button><button id="logout">Chiqish</button></section>
-<section class="card"><h3>Birinchi Super Adminni faollashtirish</h3><p class="muted">Faqat Render Environment’da SUPERADMIN_PHONE va SUPERADMIN_SETUP_KEY sozlangan bo‘lsa ishlaydi. Bu bo‘lim mavjud Super Admin qayta yaratilishiga yo‘l qo‘ymaydi.</p><label>Super Admin sozlash kaliti</label><input id="setupKey" type="password" autocomplete="off" placeholder="Render’dagi SUPERADMIN_SETUP_KEY"><button id="setupSuperadmin" type="button">Super Adminni faollashtirish</button><p id="setupNotice"></p></section>
-<section class="card"><h3>Admin tayinlash</h3><p class="muted">Avval foydalanuvchi ID sini ro‘yxatdan oling. Admin ruxsatlarini tanlang.</p><label>Foydalanuvchi ID</label><input id="uid" type="number" min="1" placeholder="Masalan: 3">
-<div class="checks">
-<label><input type="checkbox" value="users.read" checked> Foydalanuvchilarni ko‘rish</label>
-<label><input type="checkbox" value="users.manage"> Foydalanuvchilarni boshqarish</label>
-<label><input type="checkbox" value="loads.read"> Yuklarni ko‘rish</label>
-<label><input type="checkbox" value="loads.manage"> Yuklarni boshqarish</label>
-<label><input type="checkbox" value="complaints.manage"> Shikoyatlarni boshqarish</label>
-<label><input type="checkbox" value="finance.read"> Moliyani ko‘rish</label></div><button id="grant">Admin tayinlash / ruxsatni yangilash</button><p id="notice"></p></section>
-<section class="card"><h3>Foydalanuvchilar va adminlar</h3><input id="userSearch" placeholder="Ism, telefon yoki ID bo‘yicha qidirish"><button id="searchUsers">Qidirish</button><div id="users">Yuklanmoqda...</div></section>
-<section class="card"><h3>Admin harakatlari tarixi</h3><div id="audit">Yuklanmoqda...</div></section></main>
-  <script src="config.js"></script>
+<body><header><b>YUKNOVA | SUPER ADMIN</b><a href="admin.html">Admin panel</a><a href="cabinet.html">Kabinetga qaytish</a></header><main>
+<section class="card"><h2>YUKNOVA — Super Admin boshqaruv markazi</h2><p id="status" class="muted">Tekshirilmoqda...</p><button id="reload">Yangilash</button><button id="logout">Chiqish</button></section>
+<section class="card" id="setupBox" hidden><h3>YUKNOVA Super Adminni yaratish</h3><p class="muted">Bu faqat YUKNOVA egasining serverda belgilangan telefon raqami va maxfiy kaliti bilan ishlaydi. Super Admin barcha boshqaruv huquqlariga ega bo‘ladi.</p><input id="setupKey" type="password" autocomplete="off" placeholder="Render’dagi ADMIN_SETUP_KEY maxfiy kaliti"><button id="setupAdmin" type="button">Super Adminni yaratish</button><p id="setupMessage" class="muted"></p></section>
+<section class="card" id="redeemBox" hidden><h3>Admin taklif kodini kiritish</h3><p class="muted">Sizga berilgan 16 belgili, bir martalik kodni kiriting.</p><input id="inviteCode" maxlength="16" autocomplete="off" placeholder="16 belgili maxsus kod"><button id="redeemInvite" type="button">Admin huquqini faollashtirish</button><p id="redeemMessage" class="muted"></p></section>
+<section class="card" id="inviteManage" hidden><h3>Super Admin markazi — Adminlarni boshqarish</h3><p class="muted">Admin bo‘lishni so‘ragan odamning YUKNOVA akkauntiga bog‘langan telefon raqami va Gmail manzilini kiriting. Har bir odamga alohida, bir martalik 16 belgili kod beriladi. Kod 1 soat amal qiladi.</p><label for="invitePhone"><b>Telefon raqami</b></label><input id="invitePhone" type="tel" inputmode="tel" placeholder="+998901234567" maxlength="13"><label for="inviteEmail"><b>Gmail manzili</b></label><input id="inviteEmail" type="email" placeholder="namuna@gmail.com" maxlength="254"><button id="createInvite" type="button">Admin ochish va maxsus kod yaratish</button><div id="newInvite" class="item" hidden></div><h3 style="margin-top:18px">Faol Adminlar</h3><div id="managedAdmins">Yuklanmoqda...</div><h3 style="margin-top:18px">Taklif kodlari</h3><div id="inviteList">Yuklanmoqda...</div></section>
+<section class="card"><h3>Platforma nazorati</h3><div id="overview" class="checks">Yuklanmoqda...</div></section>
+<section class="card"><h3>Yuklar nazorati</h3><p class="muted">Oxirgi 200 ta yuk va ularning holati.</p><div id="loads">Yuklanmoqda...</div></section>
+<section class="card"><h3>Foydalanuvchilar</h3><input id="userSearch" placeholder="Ism, telefon yoki ID bo‘yicha qidirish"><button id="searchUsers">Qidirish</button><div id="users">Yuklanmoqda...</div></section>
+<section class="card"><h3>Shikoyatlar</h3><p class="muted">Faqat complaints.manage ruxsatiga ega adminlar ko‘ra oladi.</p><div id="complaints">Yuklanmoqda...</div></section>
+
+</main>  <script src="config.js"></script>
 <script>
-const API = window.YUKNOVA_API_URL,token=localStorage.getItem("mutx_token"),H={"Authorization":"Bearer "+token,"Content-Type":"application/json"},$=id=>document.getElementById(id);
-async function req(path,opt={}){const r=await fetch(API+path,{...opt,headers:{...H,...(opt.headers||{})}});let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.detail||"Server xatosi "+r.status);return d}
-function esc(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-async function init(){if(!token){location.href="login.html";return}try{const a=await req("/admin/me");if(a.role!=="superadmin")throw Error("Bu sahifa faqat Super Admin uchun.");$("status").textContent="Super Admin vakolati faol.";const term=$("userSearch").value.trim();const users=await req("/admin/users"+(term?"?q="+encodeURIComponent(term):""));$("users").innerHTML=users.map(u=>'<div class="item"><b>'+esc(u.full_name)+'</b> · '+esc(u.phone)+'<br><span class="muted">ID: '+u.id+' | '+u.roles.join(", ")+' | '+(u.admin_role||"Oddiy foydalanuvchi")+'</span>'+(u.admin_role==="admin"?' <button data-revoke="'+u.id+'">Admin vakolatini bekor qilish</button>':"")+'</div>').join("")||"Foydalanuvchilar yo‘q";const audit=await req("/admin/audit");$("audit").innerHTML=audit.map(x=>'<div class="item"><b>'+esc(x.action)+'</b> · '+esc(x.created_at||"")+'<br><span class="muted">Admin ID: '+x.actor_id+' | Foydalanuvchi ID: '+(x.target_user_id??"—")+' | '+esc(x.details||"")+'</span></div>').join("")||"Hozircha harakatlar yo‘q";document.querySelectorAll("[data-revoke]").forEach(b=>b.onclick=async()=>{if(!confirm("Admin vakolatini bekor qilasizmi?"))return;try{await req("/admin/admins/"+b.dataset.revoke,{method:"DELETE"});await init()}catch(e){notice(e.message,true)}})}catch(e){$("status").className="error";$("status").textContent=e.message;$("users").textContent="Ma’lumotni yuklab bo‘lmadi.";}}
-function notice(s,bad=false){$("notice").className=bad?"error":"ok";$("notice").textContent=s}
-$("setupSuperadmin").onclick=async()=>{const key=$("setupKey").value.trim();if(!key){$("setupNotice").className="error";$("setupNotice").textContent="Sozlash kalitini kiriting.";return;}try{const result=await req("/setup/superadmin",{method:"POST",body:JSON.stringify({setup_key:key})});$("setupNotice").className="ok";$("setupNotice").textContent=result.message||"Super Admin faollashtirildi."; $("setupKey").value=""; await init();}catch(e){$("setupNotice").className="error";$("setupNotice").textContent=e.message;}};
-$("grant").onclick=async()=>{try{const id=Number($("uid").value);if(!id)throw Error("Foydalanuvchi ID sini kiriting.");const permissions=[...document.querySelectorAll('.checks input:checked')].map(x=>x.value);await req("/admin/admins",{method:"POST",body:JSON.stringify({user_id:id,permissions})});notice("Admin vakolati berildi.");await init()}catch(e){notice(e.message,true)}};
-$("reload").onclick=init;$("searchUsers").onclick=init;$("logout").onclick=()=>{localStorage.removeItem("mutx_token");location.href="login.html"};init();
+const API=window.YUKNOVA_API_URL;
+const token=localStorage.getItem("mutx_token");
+const H={"Authorization":"Bearer "+token,"Content-Type":"application/json"};
+const $=id=>document.getElementById(id);
+async function req(path,opt={}){
+ const r=await fetch(API+path,{...opt,headers:{...H,...(opt.headers||{})}});
+ let d={};try{d=await r.json()}catch{}
+ if(!r.ok){const e=new Error(d.detail||"Server xatosi "+r.status);e.status=r.status;throw e;}
+ return d;
+}
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+async function loadOverview(){
+ try{
+  const x=await req("/admin/overview");
+  $("overview").innerHTML=[
+   ["Foydalanuvchilar",x.users_total],["Jami yuklar",x.loads_total],
+   ["Yangi yuklar",x.loads_new],["Faol buyurtmalar",x.loads_active],
+   ["Ochiq shikoyatlar",x.complaints_open]
+  ].map(([k,v])=>'<div class="item"><b>'+esc(k)+'</b><br><strong>'+Number(v)+'</strong></div>').join("");
+ }catch(e){$("overview").textContent=e.message;}
+}
+async function loadLoads(){
+ try{
+  const rows=await req("/admin/loads");
+  $("loads").innerHTML=rows.map(x=>'<div class="item"><b>Yuk #'+x.id+' · '+esc(x.cargo)+'</b><br>'+
+   esc(x.from_city)+' → '+esc(x.to_city)+' · '+esc(x.transport)+' · '+Number(x.tonna)+' t<br>'+
+   '<span class="muted">Egasi: '+esc(x.owner)+' · Haydovchi: '+esc(x.driver||"hali biriktirilmagan")+
+   ' · Holat: '+esc(x.status)+' · Narx: '+Number(x.price).toLocaleString("uz-UZ")+' so‘m</span></div>'
+  ).join("")||"Yuklar hozircha yo‘q.";
+ }catch(e){$("loads").textContent=e.message;}
+}
+async function loadUsers(){
+ const root=$("users");root.textContent="Yuklanmoqda...";
+ try{
+  const term=$("userSearch").value.trim();
+  const rows=await req("/admin/users"+(term?"?q="+encodeURIComponent(term):""));
+  root.innerHTML=rows.map(u=>'<div class="item"><b>'+esc(u.full_name)+'</b> · '+esc(u.phone)+'<br><span class="muted">ID: '+u.id+' | '+(u.roles||[]).map(esc).join(", ")+' | '+(u.verified?"Tasdiqlangan":"Tasdiqlanmagan")+'</span></div>').join("")||"Foydalanuvchilar yo‘q.";
+ }catch(e){root.textContent=e.message;}
+}
+async function loadComplaints(){
+ const root=$("complaints");root.textContent="Yuklanmoqda...";
+ try{
+  const rows=await req("/admin/complaints");
+  root.innerHTML=rows.map(c=>'<div class="item"><b>Shikoyat #'+c.id+' · Yuk #'+c.load_id+'</b><br>'+esc(c.reason)+'<br><span class="muted">Holat: '+esc(c.status)+' | Murojaatchi ID: '+c.reporter_id+'</span>'+
+   (c.status==="open"?' <button type="button" data-complaint="'+c.id+'">Ko‘rib chiqish</button>':'<br>Qaror: '+esc(c.decision||"—")+' | Jarima: '+Number(c.penalty_amount||0).toLocaleString("uz-UZ")+' so‘m')+'</div>'
+  ).join("")||"Shikoyatlar yo‘q.";
+  root.querySelectorAll("[data-complaint]").forEach(b=>b.addEventListener("click",()=>decide(Number(b.dataset.complaint))));
+ }catch(e){root.textContent=e.message;}
+}
+async function init(){
+ if(!token){location.href="login.html";return;}
+ $("status").textContent="Admin vakolati tekshirilmoqda...";
+ try{
+  const a=await req("/admin/me");
+  $("setupBox").hidden=true;
+  $("redeemBox").hidden=true;
+  $("inviteManage").hidden=(a.role!=="superadmin");
+  if(a.role==="superadmin") await loadInviteManager();
+  $("status").className="ok";
+  $("status").textContent="Super Admin panel faol | Rol: "+a.role+" | Barcha asosiy boshqaruv ruxsatlari tekshirildi.";
+  await Promise.all([loadOverview(),loadLoads(),loadUsers(),loadComplaints()]);
+ }catch(e){
+  if(e.status===403){
+   $("setupBox").hidden=false;
+   $("redeemBox").hidden=false;
+   $("inviteManage").hidden=true;
+   $("status").className="muted";
+   $("status").textContent="Admin huquqi yo‘q. Sizga berilgan taklif kodini kiriting yoki birinchi asosiy Adminni faollashtiring.";
+  }else{
+   $("status").className="error";
+   $("status").textContent=e.message;
+  }
+ }
+}
+async function activateAdmin(){
+ const msg=$("setupMessage"),key=$("setupKey").value.trim();
+ if(!key){msg.className="error";msg.textContent="Maxfiy kalitni kiriting.";return;}
+ const btn=$("setupAdmin");btn.disabled=true;msg.textContent="Tekshirilmoqda...";
+ try{
+  await req("/setup/admin",{method:"POST",body:JSON.stringify({setup_key:key})});
+  $("setupKey").value="";
+  msg.className="ok";msg.textContent="Admin faollashtirildi.";
+  await init();
+ }catch(e){msg.className="error";msg.textContent=e.message;}
+ finally{btn.disabled=false;}
+}
+
+async function redeemAdminInvite(){
+ const msg=$("redeemMessage"),code=$("inviteCode").value.trim().toUpperCase();
+ if(code.length!==16){msg.className="error";msg.textContent="Kod aynan 16 belgidan iborat bo‘lishi kerak.";return;}
+ const btn=$("redeemInvite");btn.disabled=true;msg.textContent="Kod tekshirilmoqda...";
+ try{
+  await req("/admin/invites/redeem",{method:"POST",body:JSON.stringify({code})});
+  $("inviteCode").value="";msg.className="ok";msg.textContent="Admin huquqi faollashtirildi.";
+  await init();
+ }catch(e){msg.className="error";msg.textContent=e.message;}
+ finally{btn.disabled=false;}
+}
+async function loadInviteManager(){
+ try{
+  const [admins,invites]=await Promise.all([req("/admin/managed-admins"),req("/admin/invites")]);
+  $("managedAdmins").innerHTML=admins.map(x=>'<div class="item"><b>'+esc(x.full_name)+'</b><br>'+esc(x.phone)+' · '+esc(x.email||"Gmail kiritilmagan")+' · ID: '+x.user_id+' <button data-revoke-admin="'+x.user_id+'">Huquqni bekor qilish</button></div>').join("")||"Qo‘shimcha Adminlar yo‘q.";
+  $("managedAdmins").querySelectorAll("[data-revoke-admin]").forEach(b=>b.addEventListener("click",async()=>{if(!confirm("Bu Admin huquqini bekor qilasizmi?"))return;try{await req("/admin/managed-admins/"+b.dataset.revokeAdmin,{method:"DELETE"});await loadInviteManager();}catch(e){alert(e.message);}}));
+  $("inviteList").innerHTML=invites.map(x=>'<div class="item"><b>'+esc(x.phone)+'</b><br>'+esc(x.email)+' · '+esc(x.status)+' · Amal qilish muddati: '+esc(x.expires_at)+(x.status==="faol"?' <button data-revoke-invite="'+x.id+'">Bekor qilish</button>':'')+'</div>').join("")||"Taklif kodlari yo‘q.";
+  $("inviteList").querySelectorAll("[data-revoke-invite]").forEach(b=>b.addEventListener("click",async()=>{try{await req("/admin/invites/"+b.dataset.revokeInvite,{method:"DELETE"});await loadInviteManager();}catch(e){alert(e.message);}}));
+ }catch(e){$("managedAdmins").textContent=e.message;}
+}
+async function createAdminInvite(){
+ const btn=$("createInvite"),out=$("newInvite");
+ const phone=$("invitePhone").value.trim(),email=$("inviteEmail").value.trim().toLowerCase();
+ if(!/^\+998[0-9]{9}$/.test(phone)){alert("Telefon +998XXXXXXXXX formatida bo‘lsin.");return;}
+ if(!/^[^\s@]+@gmail\.com$/i.test(email)){alert("To‘g‘ri Gmail manzilini kiriting.");return;}
+ btn.disabled=true;out.hidden=false;out.textContent="Admin taklifi yaratilmoqda...";
+ try{
+  const x=await req("/admin/invites",{method:"POST",body:JSON.stringify({phone,email})});
+  out.innerHTML='<b>'+esc(phone)+' · '+esc(email)+'</b><br><span>Maxsus kod: </span><strong style="letter-spacing:2px;font-size:19px">'+esc(x.code)+'</strong><br><span class="muted">1 soat amal qiladi. Faqat shu telefon va Gmail akkaunti bilan ishlaydi. Kodni egasiga yuboring.</span><br><button id="copyInvite">Kodni nusxalash</button>';
+  $("copyInvite").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(x.code);$("copyInvite").textContent="Nusxalandi";}catch(e){alert("Kodni qo‘lda nusxalang: "+x.code);}});
+  $("invitePhone").value="";$("inviteEmail").value="";
+  await loadInviteManager();
+ }catch(e){out.textContent=e.message;}
+ finally{btn.disabled=false;}
+}
+async function decide(id){
+ const decision=prompt("Admin qarorini yozing (kamida 5 belgi):");
+ if(!decision)return;
+ const raw=prompt("Jarima miqdori (so‘m), jarima bo‘lmasa 0:","0");
+ if(raw===null)return;
+ const penalty=Number(raw);
+ if(!Number.isInteger(penalty)||penalty<0){alert("Jarima miqdori noto‘g‘ri");return;}
+ try{
+  await req("/admin/complaints/"+id+"/decision",{method:"POST",body:JSON.stringify({decision,penalty_amount:penalty,status:"resolved"})});
+  alert("Shikoyat ko‘rib chiqildi.");await init();
+ }catch(e){alert(e.message);}
+}
+$("setupAdmin").addEventListener("click",activateAdmin);
+$("redeemInvite").addEventListener("click",redeemAdminInvite);
+$("createInvite").addEventListener("click",createAdminInvite);
+$("reload").addEventListener("click",init);
+$("searchUsers").addEventListener("click",loadUsers);
+$("logout").addEventListener("click",()=>{localStorage.removeItem("mutx_token");location.href="login.html";});
+init();
 </script></body></html>
