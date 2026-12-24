@@ -545,7 +545,7 @@ def setup_admin(
 ):
     # Birinchi oddiy admin faqat server Environment'dagi maxfiy kalit
     # va ADMIN_PHONE bilan mos akkauntga beriladi. Ochiq ro'yxatdan o'tish yo'q.
-    expected_key = os.getenv("ADMIN_SETUP_KEY", "")
+    expected_key = os.getenv("ADMIN_SETUP_KEY", "").strip()
     expected_phone = os.getenv("ADMIN_PHONE", "").strip()
     if not expected_key or not expected_phone:
         raise HTTPException(status_code=503, detail="Admin sozlamalari serverda hali kiritilmagan")
