@@ -351,6 +351,18 @@ def current_user(
         raise HTTPException(status_code=401, detail="Sessiya tugagan, qayta kiring")
     if user is None:
         raise HTTPException(status_code=401, detail="Foydalanuvchi topilmadi")
+    # Faol bloklangan akkauntlar barcha mavjud tokenlarda ham ishlaydi.
+    block_model = globals().get("UserBlock")
+    if block_model is not None:
+        active_block = db.scalar(
+            select(block_model).where(
+                block_model.user_id == user.id,
+                block_model.active.is_(True),
+                or_(block_model.expires_at.is_(None), block_model.expires_at > utcnow()),
+            )
+        )
+        if active_block is not None:
+            raise HTTPException(status_code=403, detail="Akkauntingiz vaqtincha yoki doimiy bloklangan. Sabab: " + active_block.reason)
     return user
 
 
@@ -1742,3 +1754,177 @@ def vote_admin_proposal(proposal_id: int, data: AdminVoteIn, user: User = Depend
             db.add(AdminAudit(actor_id=user.id, action="proposal_approved", target_user_id=p.target_user_id, details="proposal=" + str(p.id)))
     db.commit()
     return {"success": True, "status": p.status}
+
+
+# -------------------- YUKNOVA: moliya, bloklash va mijozlar bilan aloqa --------------------
+
+class FinanceEntry(Base):
+    __tablename__ = "mutx_finance_entries"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    entry_type: Mapped[str] = mapped_column(String(20), index=True)  # income/expense/commission/fine/refund
+    amount: Mapped[int] = mapped_column(Integer)
+    note: Mapped[str] = mapped_column(String(500))
+    related_user_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    created_by: Mapped[int] = mapped_column(ForeignKey("mutx_users.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+class UserBlock(Base):
+    __tablename__ = "mutx_user_blocks"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("mutx_users.id"), index=True)
+    blocked_by: Mapped[int] = mapped_column(ForeignKey("mutx_users.id"))
+    reason: Mapped[str] = mapped_column(String(500))
+    expires_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+class SupportThread(Base):
+    __tablename__ = "mutx_support_threads"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("mutx_users.id"), index=True)
+    status: Mapped[str] = mapped_column(String(16), default="open", index=True)
+    subject: Mapped[str] = mapped_column(String(120), default="Yordam so'rovi")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+class SupportMessage(Base):
+    __tablename__ = "mutx_support_messages"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    thread_id: Mapped[int] = mapped_column(ForeignKey("mutx_support_threads.id"), index=True)
+    sender_id: Mapped[int] = mapped_column(ForeignKey("mutx_users.id"))
+    body: Mapped[str] = mapped_column(String(2000))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+Base.metadata.create_all(engine)
+
+class FinanceEntryIn(BaseModel):
+    entry_type: str
+    amount: int = Field(gt=0, le=2000000000)
+    note: str = Field(min_length=3, max_length=500)
+    related_user_id: Optional[int] = None
+
+class UserBlockIn(BaseModel):
+    reason: str = Field(min_length=3, max_length=500)
+    hours: Optional[int] = Field(default=24, ge=1, le=8760)
+
+class SupportThreadIn(BaseModel):
+    subject: str = Field(default="Yordam so'rovi", min_length=3, max_length=120)
+    message: str = Field(min_length=1, max_length=2000)
+
+class SupportMessageIn(BaseModel):
+    body: str = Field(min_length=1, max_length=2000)
+
+def finance_public(x):
+    return {"id": x.id, "type": x.entry_type, "amount": x.amount, "note": x.note,
+            "related_user_id": x.related_user_id, "created_by": x.created_by,
+            "created_at": x.created_at.isoformat() if x.created_at else None}
+
+@app.get("/admin/finance")
+def admin_finance(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    require_admin(user, db)
+    rows = list(db.scalars(select(FinanceEntry).order_by(FinanceEntry.id.desc()).limit(500)))
+    totals = {k: sum(x.amount for x in rows if x.entry_type == k) for k in ("income", "expense", "commission", "fine", "refund")}
+    totals["net"] = totals["income"] + totals["commission"] + totals["fine"] - totals["expense"] - totals["refund"]
+    return {"totals": totals, "entries": [finance_public(x) for x in rows]}
+
+@app.post("/admin/finance")
+def create_finance_entry(data: FinanceEntryIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    access = require_admin(user, db)
+    if access.role != "superadmin":
+        raise HTTPException(status_code=403, detail="Moliyaviy yozuvlarni faqat Super Admin o'zgartira oladi")
+    if data.entry_type not in {"income", "expense", "commission", "fine", "refund"}:
+        raise HTTPException(status_code=400, detail="Moliya turi noto'g'ri")
+    if data.related_user_id is not None and db.get(User, data.related_user_id) is None:
+        raise HTTPException(status_code=404, detail="Foydalanuvchi topilmadi")
+    row = FinanceEntry(entry_type=data.entry_type, amount=data.amount, note=data.note,
+                       related_user_id=data.related_user_id, created_by=user.id)
+    db.add(row)
+    db.add(AdminAudit(actor_id=user.id, action="finance_created", target_user_id=data.related_user_id,
+                      details=f"type={data.entry_type}; amount={data.amount}; note={data.note[:200]}"))
+    db.commit(); db.refresh(row)
+    return finance_public(row)
+
+@app.get("/admin/blocks")
+def admin_blocks(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    require_admin(user, db)
+    rows = list(db.scalars(select(UserBlock).where(UserBlock.active.is_(True)).order_by(UserBlock.id.desc())))
+    return [{"id":x.id,"user_id":x.user_id,"reason":x.reason,
+             "expires_at":x.expires_at.isoformat() if x.expires_at else None,
+             "created_at":x.created_at.isoformat() if x.created_at else None} for x in rows]
+
+@app.post("/admin/users/{target_user_id}/block")
+def admin_block_user(target_user_id: int, data: UserBlockIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    require_admin(user, db)
+    target = db.get(User, target_user_id)
+    if target is None: raise HTTPException(status_code=404, detail="Foydalanuvchi topilmadi")
+    if target.id == user.id: raise HTTPException(status_code=400, detail="O'zingizni bloklay olmaysiz")
+    target_admin = admin_access(target, db)
+    if target_admin and target_admin.role == "superadmin":
+        raise HTTPException(status_code=403, detail="Super Adminni bloklash mumkin emas")
+    expires = utcnow() + timedelta(hours=data.hours) if data.hours else None
+    row = UserBlock(user_id=target.id, blocked_by=user.id, reason=data.reason, expires_at=expires)
+    db.add(row)
+    db.add(AdminAudit(actor_id=user.id, action="user_blocked", target_user_id=target.id,
+                      details=f"hours={data.hours}; reason={data.reason[:200]}"))
+    db.commit()
+    return {"success": True, "block_id": row.id, "expires_at": expires.isoformat() if expires else None}
+
+@app.delete("/admin/blocks/{block_id}")
+def admin_unblock_user(block_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    require_admin(user, db)
+    row = db.get(UserBlock, block_id)
+    if row is None or not row.active: raise HTTPException(status_code=404, detail="Faol blok topilmadi")
+    row.active = False
+    db.add(AdminAudit(actor_id=user.id, action="user_unblocked", target_user_id=row.user_id, details=f"block={row.id}"))
+    db.commit()
+    return {"success": True}
+
+@app.post("/support/threads")
+def create_support_thread(data: SupportThreadIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    thread = SupportThread(user_id=user.id, subject=data.subject)
+    db.add(thread); db.flush()
+    db.add(SupportMessage(thread_id=thread.id, sender_id=user.id, body=data.message))
+    db.commit(); db.refresh(thread)
+    return {"id": thread.id, "status": thread.status, "subject": thread.subject}
+
+@app.get("/support/threads")
+def my_support_threads(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    rows = list(db.scalars(select(SupportThread).where(SupportThread.user_id == user.id).order_by(SupportThread.id.desc())))
+    return [{"id":x.id,"subject":x.subject,"status":x.status,"updated_at":x.updated_at.isoformat()} for x in rows]
+
+@app.get("/support/threads/{thread_id}/messages")
+def my_support_messages(thread_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    thread = db.get(SupportThread, thread_id)
+    access = admin_access(user, db)
+    if thread is None or (thread.user_id != user.id and access is None):
+        raise HTTPException(status_code=404, detail="Murojaat topilmadi")
+    rows = list(db.scalars(select(SupportMessage).where(SupportMessage.thread_id == thread_id).order_by(SupportMessage.id.asc())))
+    return [{"id":x.id,"sender_id":x.sender_id,"body":x.body,"created_at":x.created_at.isoformat()} for x in rows]
+
+@app.post("/support/threads/{thread_id}/messages")
+def send_support_message(thread_id: int, data: SupportMessageIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    thread = db.get(SupportThread, thread_id)
+    access = admin_access(user, db)
+    if thread is None or (thread.user_id != user.id and access is None):
+        raise HTTPException(status_code=404, detail="Murojaat topilmadi")
+    if thread.status != "open": raise HTTPException(status_code=409, detail="Murojaat yopilgan")
+    row = SupportMessage(thread_id=thread.id, sender_id=user.id, body=data.body)
+    thread.updated_at = utcnow()
+    db.add(row); db.commit(); db.refresh(row)
+    return {"id":row.id,"sender_id":row.sender_id,"body":row.body,"created_at":row.created_at.isoformat()}
+
+@app.get("/admin/support/threads")
+def admin_support_threads(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    require_admin(user, db)
+    rows = list(db.scalars(select(SupportThread).order_by(SupportThread.updated_at.desc()).limit(300)))
+    return [{"id":x.id,"user_id":x.user_id,"subject":x.subject,"status":x.status,
+             "updated_at":x.updated_at.isoformat()} for x in rows]
+
+@app.post("/admin/support/threads/{thread_id}/close")
+def close_support_thread(thread_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    require_admin(user, db)
+    thread = db.get(SupportThread, thread_id)
+    if thread is None: raise HTTPException(status_code=404, detail="Murojaat topilmadi")
+    thread.status = "closed"; thread.updated_at = utcnow()
+    db.commit()
+    return {"success":True}
