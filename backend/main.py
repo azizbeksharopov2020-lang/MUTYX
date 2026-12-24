@@ -203,6 +203,8 @@ class AdminInvite(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     code_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
     created_by: Mapped[int] = mapped_column(ForeignKey("mutx_users.id"))
+    target_phone: Mapped[str] = mapped_column(String(20), index=True, default="")
+    target_email: Mapped[str] = mapped_column(String(254), index=True, default="")
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     used_by: Mapped[Optional[int]] = mapped_column(ForeignKey("mutx_users.id"), nullable=True)
     used_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -272,6 +274,19 @@ def migrate_user_email_column():
         connection.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_mutx_users_email ON mutx_users (email)"))
 
 migrate_user_email_column()
+
+def migrate_admin_invite_target_columns():
+    from sqlalchemy import inspect, text
+    columns = {c["name"] for c in inspect(engine).get_columns("mutx_admin_invites")}
+    with engine.begin() as connection:
+        if "target_phone" not in columns:
+            connection.execute(text("ALTER TABLE mutx_admin_invites ADD COLUMN target_phone VARCHAR(20) NOT NULL DEFAULT ''"))
+        if "target_email" not in columns:
+            connection.execute(text("ALTER TABLE mutx_admin_invites ADD COLUMN target_email VARCHAR(254) NOT NULL DEFAULT ''"))
+        connection.execute(text("CREATE INDEX IF NOT EXISTS ix_mutx_admin_invites_target_phone ON mutx_admin_invites (target_phone)"))
+        connection.execute(text("CREATE INDEX IF NOT EXISTS ix_mutx_admin_invites_target_email ON mutx_admin_invites (target_email)"))
+
+migrate_admin_invite_target_columns()
 
 
 def get_db():
@@ -588,6 +603,11 @@ ALLOWED_ADMIN_PERMISSIONS = {
 }
 
 
+class AdminInviteCreateIn(BaseModel):
+    phone: str = Field(min_length=13, max_length=13)
+    email: str = Field(min_length=6, max_length=254)
+
+
 class AdminInviteRedeemIn(BaseModel):
     code: str = Field(min_length=16, max_length=16)
 
@@ -598,17 +618,43 @@ def invite_hash(code: str) -> str:
 
 @app.post("/admin/invites")
 def create_admin_invite(
+    data: AdminInviteCreateIn,
     user: User = Depends(current_user),
     db: Session = Depends(get_db),
 ):
     access = require_admin(user, db)
     if access.role != "superadmin":
         raise HTTPException(status_code=403, detail="Admin kodini faqat asosiy Admin yaratadi")
+    phone = data.phone.strip()
+    email = data.email.strip().lower()
+    if not PHONE_RE.fullmatch(phone):
+        raise HTTPException(status_code=422, detail="Telefon +998XXXXXXXXX formatida bo‘lishi kerak")
+    if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email):
+        raise HTTPException(status_code=422, detail="Gmail manzili noto‘g‘ri")
+    if not email.endswith("@gmail.com"):
+        raise HTTPException(status_code=422, detail="Faqat Gmail manzilini kiriting")
+    existing_user = db.scalar(select(User).where(or_(User.phone == phone, func.lower(User.email) == email)))
+    if existing_user:
+        if existing_user.phone != phone or (existing_user.email or "").lower() != email:
+            raise HTTPException(status_code=409, detail="Bu telefon yoki Gmail boshqa akkauntga biriktirilgan")
+        existing_access = admin_access(existing_user, db)
+        if existing_access and existing_access.active:
+            raise HTTPException(status_code=409, detail="Bu foydalanuvchi allaqachon Admin")
+    pending = db.scalar(select(AdminInvite).where(
+        AdminInvite.active.is_(True),
+        AdminInvite.used_by.is_(None),
+        AdminInvite.target_phone == phone,
+        AdminInvite.target_email == email,
+    ))
+    if pending:
+        raise HTTPException(status_code=409, detail="Bu odam uchun hali faol taklif kodi mavjud")
     alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
     code = "".join(secrets.choice(alphabet) for _ in range(16))
     invite = AdminInvite(
         code_hash=invite_hash(code),
         created_by=user.id,
+        target_phone=phone,
+        target_email=email,
         expires_at=utcnow() + timedelta(days=7),
         active=True,
     )
@@ -633,7 +679,7 @@ def list_admin_invites(
     for item in rows:
         expiry = item.expires_at if item.expires_at.tzinfo else item.expires_at.replace(tzinfo=timezone.utc)
         state = "ishlatilgan" if item.used_by else ("bekor qilingan" if not item.active else ("muddati tugagan" if expiry < now else "faol"))
-        result.append({"id": item.id, "status": state, "expires_at": item.expires_at.isoformat(), "used_by": item.used_by})
+        result.append({"id": item.id, "phone": item.target_phone, "email": item.target_email, "status": state, "expires_at": item.expires_at.isoformat(), "used_by": item.used_by})
     return result
 
 
@@ -673,6 +719,8 @@ def redeem_admin_invite(
         invite.active = False
         db.commit()
         raise HTTPException(status_code=410, detail="Kodning amal qilish muddati tugagan")
+    if user.phone != invite.target_phone or (user.email or "").strip().lower() != invite.target_email:
+        raise HTTPException(status_code=403, detail="Bu kod boshqa telefon va Gmail manzili uchun yaratilgan")
     invite.active = False
     invite.used_by = user.id
     invite.used_at = utcnow()
@@ -700,7 +748,7 @@ def managed_admins(user: User = Depends(current_user), db: Session = Depends(get
     for item in rows:
         target = db.get(User, item.user_id)
         if target:
-            result.append({"user_id": target.id, "full_name": target.full_name, "phone": target.phone[:4] + "****" + target.phone[-2:]})
+            result.append({"user_id": target.id, "full_name": target.full_name, "phone": target.phone, "email": target.email or ""})
     return result
 
 
