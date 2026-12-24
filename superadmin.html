@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="uz"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>YUKNOVA — Super Admin</title>
+<style>:root{--blue:#176fd0;--ink:#17243b;--line:#e4ebf4;--bg:#f3f7fc}*{box-sizing:border-box;font-family:Inter,Arial,sans-serif}body{margin:0;background:var(--bg);color:var(--ink);line-height:1.55}header{background:#101d35;color:white;padding:17px 6%;display:flex;justify-content:space-between;align-items:center;box-shadow:0 8px 24px #0b1c3520}header a{color:#8dc5ff;text-decoration:none;font-weight:700}main{max-width:1050px;margin:28px auto;padding:0 16px}.card{background:white;padding:23px;border:1px solid var(--line);border-radius:16px;margin-bottom:18px;box-shadow:0 8px 25px #122b4b0a}h2,h3{margin:0 0 15px}button{padding:11px 16px;background:var(--blue);color:white;border:0;border-radius:9px;cursor:pointer;font-weight:750;margin:6px 5px 6px 0}button:hover{background:#105eae}input{padding:12px 13px;border:1px solid #ccd8e6;border-radius:9px;width:100%;margin:7px 0;background:#fbfdff}input:focus{outline:2px solid #176fd025;border-color:#176fd0}.muted{color:#64748b}.item{padding:14px 0;border-top:1px solid #e7edf5}.error{color:#b42318;white-space:pre-wrap}.ok{color:#087443}.checks{display:flex;gap:12px;flex-wrap:wrap}.checks label{margin:5px;display:flex;align-items:center;gap:6px}.checks input{width:auto}@media(max-width:600px){header{padding:15px 5%}main{margin:18px auto;padding:0 12px}.card{padding:18px;border-radius:14px}}
+/* YUKNOVA 3D PREMIUM UI */
+:root{--yn-navy:#071a33;--yn-blue:#1688ef;--yn-cyan:#28c8ff;--yn-green:#08b889;--yn-ink:#12243d;--yn-glass:rgba(255,255,255,.88)}
+body{background:radial-gradient(ellipse at 8% 0%,#dceeff 0,transparent 36%),radial-gradient(ellipse at 92% 18%,#d8f5ff 0,transparent 30%),linear-gradient(145deg,#eef5ff,#e6eef8 55%,#f7faff)!important;color:var(--yn-ink)}
+header{background:linear-gradient(120deg,#071a33,#123b68 65%,#0a2547)!important;color:#fff!important;box-shadow:0 8px 24px #061a3333,inset 0 1px #ffffff25!important;border-bottom:1px solid #42bfff66!important}
+.logo,header b{color:#fff!important;font-weight:950!important;letter-spacing:1px;text-shadow:0 2px 12px #31aaff55}
+.logo span{color:#39baff!important}
+main,.container{position:relative}
+.card,.login-box,.register-box,.panel,.welcome,.feature,.step,.price{background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(232,243,255,.94))!important;border:1px solid #ffffff!important;border-radius:22px!important;box-shadow:0 16px 34px #12365a18,0 5px 12px #1688ef12,inset 0 1px 0 #fff!important}
+button,.btn,input[type=submit]{background:linear-gradient(135deg,#1688ef,#0756b5)!important;color:#fff!important;border:1px solid #65caff!important;border-radius:13px!important;box-shadow:0 7px 0 #063d83,0 12px 22px #126fd044,inset 0 1px 0 #ffffff66!important;font-weight:800!important;transition:transform .18s,filter .18s!important}
+button:active,.btn:active,input[type=submit]:active{transform:translateY(4px)!important;box-shadow:0 3px 0 #063d83,0 7px 14px #126fd033!important}
+input,select,textarea{border:1px solid #c8d9eb!important;border-radius:12px!important;background:#fff!important;box-shadow:inset 0 2px 5px #173b5c0a!important}
+input:focus,select:focus,textarea:focus{outline:3px solid #25a9ff2b!important;border-color:#1688ef!important}
+a{transition:color .2s,transform .2s}
+@media(max-width:600px){.card,.login-box,.register-box,.panel,.welcome{border-radius:18px!important;box-shadow:0 12px 25px #12365a17!important}button,.btn{min-height:44px}}
+</style><style id="yuknova-advanced-3d">
+/* YUKNOVA advanced 3D surfaces */
+:root{--yn-depth:0 18px 36px rgba(5,28,57,.16),0 5px 0 rgba(10,65,116,.10),inset 0 1px 0 rgba(255,255,255,.9)}
+html{scroll-behavior:smooth}
+body{perspective:1200px}
+main,.container,.content,.dashboard{transform-style:preserve-3d}
+.card,.panel,.welcome,.login-box,.register-box,.feature,.step,.price,.portal-card{
+  transform-style:preserve-3d;
+  backface-visibility:hidden;
+  box-shadow:var(--yn-depth)!important;
+  transition:transform .28s cubic-bezier(.2,.75,.25,1),box-shadow .28s,filter .28s!important;
+}
+.card:hover,.panel:hover,.welcome:hover,.login-box:hover,.register-box:hover,.feature:hover,.step:hover,.price:hover{
+  transform:translateY(-5px) rotateX(1.2deg);
+  box-shadow:0 25px 44px rgba(5,28,57,.20),0 7px 0 rgba(10,65,116,.10),inset 0 1px 0 #fff!important;
+}
+button,.btn,a.button{transform-style:preserve-3d;transition:transform .2s,box-shadow .2s,filter .2s!important}
+button:hover,.btn:hover,a.button:hover{filter:brightness(1.07);transform:translateY(-2px)}
+input,select,textarea{transition:box-shadow .2s,border-color .2s,transform .2s!important}
+input:focus,select:focus,textarea:focus{box-shadow:0 0 0 4px rgba(22,136,239,.13),inset 0 2px 5px rgba(23,59,92,.06)!important}
+header{position:relative;isolation:isolate}
+header:after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(90deg,transparent,#55caff,transparent);opacity:.8;pointer-events:none}
+@media(hover:none){.card:hover,.panel:hover,.welcome:hover,.login-box:hover,.register-box:hover,.feature:hover,.step:hover,.price:hover{transform:none}}
+@media(max-width:600px){.card,.panel,.welcome,.login-box,.register-box,.feature,.step,.price{box-shadow:0 12px 26px rgba(5,28,57,.14),inset 0 1px 0 #fff!important}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+
+<style id="yuknova-2d-design">
+/* YUKNOVA 2D design system: clean, lightweight, mobile-first */
+:root{--yn-blue:#2678df;--yn-navy:#102b4c;--yn-green:#12a879;--yn-paper:#f4f8fd;--yn-border:#e2eaf4}
+html{scroll-behavior:smooth}body{perspective:none!important;background-color:var(--yn-paper)}
+.card,.panel,.welcome,.login-box,.register-box,.feature,.step,.price,.portal-card,.hero-portal{transform: none!important;transform-style:flat!important;backface-visibility:visible!important;box-shadow:0 8px 24px rgba(18,55,94,.09)!important;border:1px solid var(--yn-border)}
+.card:hover,.panel:hover,.welcome:hover,.login-box:hover,.register-box:hover,.feature:hover,.step:hover,.price:hover{transform:translateY(-2px)!important;box-shadow:0 12px 28px rgba(18,55,94,.13)!important}
+button,.btn,a.button{transform:none!important;box-shadow:0 4px 12px rgba(23,87,151,.13)}
+button:hover,.btn:hover,a.button:hover{transform:translateY(-1px)!important}
+input,select,textarea{box-shadow:none!important;border:1px solid #d8e3ef!important}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--yn-blue)!important;box-shadow:0 0 0 3px rgba(38,120,223,.12)!important}
+header{backdrop-filter:blur(8px)}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+<style id="yuknova-admin-dashboard">
+:root{--ad-ink:#14243b;--ad-muted:#718198;--ad-line:#e5edf6;--ad-blue:#2479e8;--ad-navy:#0b1e38;--ad-bg:#f3f7fc}
+*{box-sizing:border-box}
+body{background:radial-gradient(circle at 4% 0%,#e0efff 0,transparent 28%),radial-gradient(circle at 96% 8%,#dff8f4 0,transparent 24%),var(--ad-bg)!important;color:var(--ad-ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+header{position:sticky;top:0;z-index:20;min-height:72px;padding:14px clamp(16px,5vw,72px)!important;background:rgba(8,27,52,.96)!important;backdrop-filter:blur(16px);display:flex;gap:18px;align-items:center;justify-content:space-between;border:0!important}
+header b{font-size:15px;letter-spacing:1.5px;font-weight:900}
+header a{display:inline-flex;align-items:center;padding:9px 14px;border:1px solid #ffffff35;border-radius:11px;color:#d9efff!important;text-decoration:none;background:#ffffff0d}
+main{max-width:1240px!important;margin:30px auto 64px!important;padding:0 22px!important;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+main>.card{margin:0!important;padding:24px!important;border:1px solid rgba(220,231,243,.95)!important;border-radius:20px!important;background:rgba(255,255,255,.94)!important;box-shadow:0 10px 30px rgba(20,52,89,.06)!important;min-width:0}
+main>.card:first-child{grid-column:1/-1;background:linear-gradient(120deg,#0b1e38,#123c69 68%,#11618b)!important;color:#fff!important;padding:28px!important;display:flex;align-items:center;justify-content:space-between;gap:20px}
+main>.card:first-child h2{font-size:clamp(22px,3vw,30px);letter-spacing:-.6px;margin:0 0 5px}
+main>.card:first-child p{margin:0;color:#c5d9ed!important;font-size:13px}
+main>.card:first-child button{margin:0 0 0 8px!important;background:#ffffff17!important;border:1px solid #ffffff40!important;box-shadow:none!important}
+main>.card h3{font-size:17px;letter-spacing:-.2px;margin:0 0 14px;color:#183451}
+main>.card .muted{color:var(--ad-muted)!important;font-size:13px}
+button{border-radius:11px!important;padding:10px 15px!important;font-size:13px!important;box-shadow:0 4px 10px #1c70c51a!important}
+input{min-height:43px;padding:11px 13px!important;border-radius:11px!important;background:#fbfdff!important}
+.item{padding:14px 0!important;border-top:1px solid var(--ad-line)!important;line-height:1.6}
+.item:first-child{border-top:0!important}
+#overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#overview .item{border:1px solid var(--ad-line)!important;border-radius:15px;padding:15px!important;background:linear-gradient(145deg,#fff,#f7faff);min-width:0}
+#overview .item b{font-size:12px;color:#6b7d94}
+#overview .item strong{display:block;margin-top:6px;color:#176bc5;font-size:27px!important;letter-spacing:-1px}
+#loads,#users,#identityQueue,#complaints,#audit{max-height:560px;overflow:auto;padding-right:5px}
+#loads .item,#users .item,#complaints .item,#audit .item{padding:15px!important;margin:8px 0;border:1px solid var(--ad-line)!important;border-radius:13px;background:#fbfdff}
+#identityQueue .item{padding:16px!important;margin:10px 0;border:1px solid var(--ad-line)!important;border-radius:14px;background:#fbfdff}
+.error{color:#b42318!important}.ok{color:#07865d!important}
+.checks{gap:8px!important}.checks label{padding:8px 10px;border:1px solid var(--ad-line);border-radius:10px;background:#f8fbff;font-size:13px}
+.checks input{accent-color:var(--ad-blue)}
+@media(max-width:800px){main{grid-template-columns:1fr;margin:18px auto 40px!important;padding:0 14px!important;gap:14px}main>.card:first-child{grid-column:auto;align-items:flex-start;flex-direction:column}#overview{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){main>.card{padding:17px!important}#overview{grid-template-columns:1fr 1fr}#overview .item strong{font-size:23px!important}header{min-height:62px}}
+</style>
+</head>
+<body><header><b>YUKNOVA | SUPER ADMIN</b><a href="admin.html">Admin panel</a><a href="cabinet.html">Kabinetga qaytish</a></header><main>
+<section class="card"><h2>YUKNOVA — Super Admin boshqaruv markazi</h2><p id="status" class="muted">Tekshirilmoqda...</p><button id="reload">Yangilash</button><button id="logout">Chiqish</button></section>
+<section class="card" id="setupBox" hidden><h3>YUKNOVA Super Adminni yaratish</h3><p class="muted">Bu faqat YUKNOVA egasining serverda belgilangan telefon raqami va maxfiy kaliti bilan ishlaydi. Super Admin barcha boshqaruv huquqlariga ega bo‘ladi.</p><input id="setupKey" type="password" autocomplete="off" placeholder="Render’dagi ADMIN_SETUP_KEY maxfiy kaliti"><button id="setupAdmin" type="button">Super Adminni yaratish</button><p id="setupMessage" class="muted"></p></section>
+<section class="card" id="redeemBox" hidden><h3>Admin taklif kodini kiritish</h3><p class="muted">Sizga berilgan 16 belgili, bir martalik kodni kiriting.</p><input id="inviteCode" maxlength="16" autocomplete="off" placeholder="16 belgili maxsus kod"><button id="redeemInvite" type="button">Admin huquqini faollashtirish</button><p id="redeemMessage" class="muted"></p></section>
+<section class="card" id="inviteManage" hidden><h3>Super Admin markazi — Adminlarni boshqarish</h3><p class="muted">Admin bo‘lishni so‘ragan odamning YUKNOVA akkauntiga bog‘langan telefon raqami va Gmail manzilini kiriting. Har bir odamga alohida, bir martalik 16 belgili kod beriladi. Kod 1 soat amal qiladi.</p><label for="invitePhone"><b>Telefon raqami</b></label><input id="invitePhone" type="tel" inputmode="tel" placeholder="+998901234567" maxlength="13"><label for="inviteEmail"><b>Gmail manzili</b></label><input id="inviteEmail" type="email" placeholder="namuna@gmail.com" maxlength="254"><button id="createInvite" type="button">Admin ochish va maxsus kod yaratish</button><div id="newInvite" class="item" hidden></div><h3 style="margin-top:18px">Faol Adminlar</h3><div id="managedAdmins">Yuklanmoqda...</div><h3 style="margin-top:18px">Taklif kodlari</h3><div id="inviteList">Yuklanmoqda...</div></section>
+<section class="card"><h3>Platforma nazorati</h3><div id="overview" class="checks">Yuklanmoqda...</div></section>
+<section class="card"><h3>Yuklar nazorati</h3><p class="muted">Oxirgi 200 ta yuk va ularning holati.</p><div id="loads">Yuklanmoqda...</div></section>
+<section class="card"><h3>Foydalanuvchilar</h3><input id="userSearch" placeholder="Ism, telefon yoki ID bo‘yicha qidirish"><button id="searchUsers">Qidirish</button><div id="users">Yuklanmoqda...</div></section>
+<section class="card"><h3>Shikoyatlar</h3><p class="muted">Faqat complaints.manage ruxsatiga ega adminlar ko‘ra oladi.</p><div id="complaints">Yuklanmoqda...</div></section>
+
+</main>  <script src="config.js"></script>
+<script>
+const API=window.YUKNOVA_API_URL;
+const token=localStorage.getItem("mutx_token");
+const H={"Authorization":"Bearer "+token,"Content-Type":"application/json"};
+const $=id=>document.getElementById(id);
+async function req(path,opt={}){
+ const r=await fetch(API+path,{...opt,headers:{...H,...(opt.headers||{})}});
+ let d={};try{d=await r.json()}catch{}
+ if(!r.ok){const e=new Error(d.detail||"Server xatosi "+r.status);e.status=r.status;throw e;}
+ return d;
+}
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+async function loadOverview(){
+ try{
+  const x=await req("/admin/overview");
+  $("overview").innerHTML=[
+   ["Foydalanuvchilar",x.users_total],["Jami yuklar",x.loads_total],
+   ["Yangi yuklar",x.loads_new],["Faol buyurtmalar",x.loads_active],
+   ["Ochiq shikoyatlar",x.complaints_open]
+  ].map(([k,v])=>'<div class="item"><b>'+esc(k)+'</b><br><strong>'+Number(v)+'</strong></div>').join("");
+ }catch(e){$("overview").textContent=e.message;}
+}
+async function loadLoads(){
+ try{
+  const rows=await req("/admin/loads");
+  $("loads").innerHTML=rows.map(x=>'<div class="item"><b>Yuk #'+x.id+' · '+esc(x.cargo)+'</b><br>'+
+   esc(x.from_city)+' → '+esc(x.to_city)+' · '+esc(x.transport)+' · '+Number(x.tonna)+' t<br>'+
+   '<span class="muted">Egasi: '+esc(x.owner)+' · Haydovchi: '+esc(x.driver||"hali biriktirilmagan")+
+   ' · Holat: '+esc(x.status)+' · Narx: '+Number(x.price).toLocaleString("uz-UZ")+' so‘m</span></div>'
+  ).join("")||"Yuklar hozircha yo‘q.";
+ }catch(e){$("loads").textContent=e.message;}
+}
+async function loadUsers(){
+ const root=$("users");root.textContent="Yuklanmoqda...";
+ try{
+  const term=$("userSearch").value.trim();
+  const rows=await req("/admin/users"+(term?"?q="+encodeURIComponent(term):""));
+  root.innerHTML=rows.map(u=>'<div class="item"><b>'+esc(u.full_name)+'</b> · '+esc(u.phone)+'<br><span class="muted">ID: '+u.id+' | '+(u.roles||[]).map(esc).join(", ")+' | '+(u.verified?"Tasdiqlangan":"Tasdiqlanmagan")+'</span></div>').join("")||"Foydalanuvchilar yo‘q.";
+ }catch(e){root.textContent=e.message;}
+}
+async function loadComplaints(){
+ const root=$("complaints");root.textContent="Yuklanmoqda...";
+ try{
+  const rows=await req("/admin/complaints");
+  root.innerHTML=rows.map(c=>'<div class="item"><b>Shikoyat #'+c.id+' · Yuk #'+c.load_id+'</b><br>'+esc(c.reason)+'<br><span class="muted">Holat: '+esc(c.status)+' | Murojaatchi ID: '+c.reporter_id+'</span>'+
+   (c.status==="open"?' <button type="button" data-complaint="'+c.id+'">Ko‘rib chiqish</button>':'<br>Qaror: '+esc(c.decision||"—")+' | Jarima: '+Number(c.penalty_amount||0).toLocaleString("uz-UZ")+' so‘m')+'</div>'
+  ).join("")||"Shikoyatlar yo‘q.";
+  root.querySelectorAll("[data-complaint]").forEach(b=>b.addEventListener("click",()=>decide(Number(b.dataset.complaint))));
+ }catch(e){root.textContent=e.message;}
+}
+async function init(){
+ if(!token){location.href="login.html";return;}
+ $("status").textContent="Admin vakolati tekshirilmoqda...";
+ try{
+  const a=await req("/admin/me");
+  if(a.role!=="superadmin"){location.href="admin.html";return;}
+  $("setupBox").hidden=true;
+  $("redeemBox").hidden=true;
+  $("inviteManage").hidden=(a.role!=="superadmin");
+  if(a.role==="superadmin") await loadInviteManager();
+  $("status").className="ok";
+  $("status").textContent="Super Admin panel faol | Rol: "+a.role+" | Barcha asosiy boshqaruv ruxsatlari tekshirildi.";
+  await Promise.all([loadOverview(),loadLoads(),loadUsers(),loadComplaints()]);
+ }catch(e){
+  if(e.status===403){
+   $("setupBox").hidden=false;
+   $("redeemBox").hidden=false;
+   $("inviteManage").hidden=true;
+   $("status").className="muted";
+   $("status").textContent="Admin huquqi yo‘q. Sizga berilgan taklif kodini kiriting yoki birinchi asosiy Adminni faollashtiring.";
+  }else{
+   $("status").className="error";
+   $("status").textContent=e.message;
+  }
+ }
+}
+async function activateAdmin(){
+ const msg=$("setupMessage"),key=$("setupKey").value.trim();
+ if(!key){msg.className="error";msg.textContent="Maxfiy kalitni kiriting.";return;}
+ const btn=$("setupAdmin");btn.disabled=true;msg.textContent="Tekshirilmoqda...";
+ try{
+  await req("/setup/admin",{method:"POST",body:JSON.stringify({setup_key:key})});
+  $("setupKey").value="";
+  msg.className="ok";msg.textContent="Admin faollashtirildi.";
+  await init();
+ }catch(e){msg.className="error";msg.textContent=e.message;}
+ finally{btn.disabled=false;}
+}
+
+async function redeemAdminInvite(){
+ const msg=$("redeemMessage"),code=$("inviteCode").value.trim().toUpperCase();
+ if(code.length!==16){msg.className="error";msg.textContent="Kod aynan 16 belgidan iborat bo‘lishi kerak.";return;}
+ const btn=$("redeemInvite");btn.disabled=true;msg.textContent="Kod tekshirilmoqda...";
+ try{
+  await req("/admin/invites/redeem",{method:"POST",body:JSON.stringify({code})});
+  $("inviteCode").value="";msg.className="ok";msg.textContent="Admin huquqi faollashtirildi.";
+  await init();
+ }catch(e){msg.className="error";msg.textContent=e.message;}
+ finally{btn.disabled=false;}
+}
+async function loadInviteManager(){
+ try{
+  const [admins,invites]=await Promise.all([req("/admin/managed-admins"),req("/admin/invites")]);
+  $("managedAdmins").innerHTML=admins.map(x=>'<div class="item"><b>'+esc(x.full_name)+'</b><br>'+esc(x.phone)+' · '+esc(x.email||"Gmail kiritilmagan")+' · ID: '+x.user_id+' <button data-revoke-admin="'+x.user_id+'">Huquqni bekor qilish</button></div>').join("")||"Qo‘shimcha Adminlar yo‘q.";
+  $("managedAdmins").querySelectorAll("[data-revoke-admin]").forEach(b=>b.addEventListener("click",async()=>{if(!confirm("Bu Admin huquqini bekor qilasizmi?"))return;try{await req("/admin/managed-admins/"+b.dataset.revokeAdmin,{method:"DELETE"});await loadInviteManager();}catch(e){alert(e.message);}}));
+  $("inviteList").innerHTML=invites.map(x=>'<div class="item"><b>'+esc(x.phone)+'</b><br>'+esc(x.email)+' · '+esc(x.status)+' · Amal qilish muddati: '+esc(x.expires_at)+(x.status==="faol"?' <button data-revoke-invite="'+x.id+'">Bekor qilish</button>':'')+'</div>').join("")||"Taklif kodlari yo‘q.";
+  $("inviteList").querySelectorAll("[data-revoke-invite]").forEach(b=>b.addEventListener("click",async()=>{try{await req("/admin/invites/"+b.dataset.revokeInvite,{method:"DELETE"});await loadInviteManager();}catch(e){alert(e.message);}}));
+ }catch(e){$("managedAdmins").textContent=e.message;}
+}
+async function createAdminInvite(){
+ const btn=$("createInvite"),out=$("newInvite");
+ const phone=$("invitePhone").value.trim(),email=$("inviteEmail").value.trim().toLowerCase();
+ if(!/^\+998[0-9]{9}$/.test(phone)){alert("Telefon +998XXXXXXXXX formatida bo‘lsin.");return;}
+ if(!/^[^\s@]+@gmail\.com$/i.test(email)){alert("To‘g‘ri Gmail manzilini kiriting.");return;}
+ btn.disabled=true;out.hidden=false;out.textContent="Admin taklifi yaratilmoqda...";
+ try{
+  const x=await req("/admin/invites",{method:"POST",body:JSON.stringify({phone,email})});
+  out.innerHTML='<b>'+esc(phone)+' · '+esc(email)+'</b><br><span>Maxsus kod: </span><strong style="letter-spacing:2px;font-size:19px">'+esc(x.code)+'</strong><br><span class="muted">1 soat amal qiladi. Faqat shu telefon va Gmail akkaunti bilan ishlaydi. Kodni egasiga yuboring.</span><br><button id="copyInvite">Kodni nusxalash</button>';
+  $("copyInvite").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(x.code);$("copyInvite").textContent="Nusxalandi";}catch(e){alert("Kodni qo‘lda nusxalang: "+x.code);}});
+  $("invitePhone").value="";$("inviteEmail").value="";
+  await loadInviteManager();
+ }catch(e){out.textContent=e.message;}
+ finally{btn.disabled=false;}
+}
+async function decide(id){
+ const decision=prompt("Admin qarorini yozing (kamida 5 belgi):");
+ if(!decision)return;
+ const raw=prompt("Jarima miqdori (so‘m), jarima bo‘lmasa 0:","0");
+ if(raw===null)return;
+ const penalty=Number(raw);
+ if(!Number.isInteger(penalty)||penalty<0){alert("Jarima miqdori noto‘g‘ri");return;}
+ try{
+  await req("/admin/complaints/"+id+"/decision",{method:"POST",body:JSON.stringify({decision,penalty_amount:penalty,status:"resolved"})});
+  alert("Shikoyat ko‘rib chiqildi.");await init();
+ }catch(e){alert(e.message);}
+}
+$("setupAdmin").addEventListener("click",activateAdmin);
+$("redeemInvite").addEventListener("click",redeemAdminInvite);
+$("createInvite").addEventListener("click",createAdminInvite);
+$("reload").addEventListener("click",init);
+$("searchUsers").addEventListener("click",loadUsers);
+$("logout").addEventListener("click",()=>{localStorage.removeItem("mutx_token");location.href="login.html";});
+init();
+</script></body></html>
