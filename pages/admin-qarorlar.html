@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>YUKNOVA — Admin qarorlari</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f6fc;color:#14243b;font:15px Arial,sans-serif}header{background:#0b1e38;color:#fff;padding:18px 5%;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}a{color:#bce5ff}main{max-width:900px;margin:24px auto;padding:0 14px}.card{background:#fff;border:1px solid #dce7f3;border-radius:16px;padding:20px;margin-bottom:16px;box-shadow:0 8px 24px #16365a0c}input,select,textarea{width:100%;padding:12px;border:1px solid #cad8e8;border-radius:9px;margin:6px 0 12px}button{border:0;border-radius:9px;padding:11px 15px;background:#176fd0;color:white;font-weight:bold;margin:4px;cursor:pointer}.muted{color:#6b7b90}.item{padding:14px 0;border-top:1px solid #e6edf5}.ok{color:#087443}.err{color:#b42318}label{font-weight:bold}
+</style></head><body>
+<header><b>YUKNOVA · ADMIN KELISHUVLARI</b><a href="admin.html">Admin paneliga qaytish</a></header>
+<main>
+<section class="card"><h2>Ikki admin roziligi talab qiladigan qaror</h2><p class="muted">Qarorni taklif qilgan admin o‘zi ovoz bera olmaydi. Ikkinchi alohida admin tasdiqlashi kerak.</p>
+<label>Qaror turi</label><select id="type"><option value="fine">Jarima</option><option value="refund">Pulni qaytarish (tasdiqlash)</option><option value="permanent_block">Doimiy bloklash</option><option value="expense">Xarajat</option></select>
+<label>Foydalanuvchi ID (bloklash uchun)</label><input id="target" type="number" min="1" placeholder="Masalan: 25">
+<label>Miqdor (so‘m, moliyaviy qaror uchun)</label><input id="amount" type="number" min="0" placeholder="0">
+<label>Sabab / izoh</label><textarea id="reason" rows="3" maxlength="500" placeholder="Qaror sababini yozing"></textarea>
+<button id="send">Qarorni taklif qilish</button><p id="msg" class="muted"></p></section>
+<section class="card"><h2>Kelishuvlar ro‘yxati</h2><button id="refresh">Yangilash</button><div id="list">Yuklanmoqda...</div></section>
+</main>
+<script>
+const API=window.YUKNOVA_API_URL||"https://api.yuknova.uz";
+const token=localStorage.getItem("mutx_token");
+const headers={"Authorization":"Bearer "+token,"Content-Type":"application/json"};
+const $=id=>document.getElementById(id);
+async function req(path,opts={}){const r=await fetch(API+path,{...opts,headers});let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.detail||"Server xatosi: "+r.status);return d}
+function esc(v){return String(v??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+async function load(){try{const rows=await req("/admin/proposals");$("list").innerHTML=rows.map(p=>'<div class="item"><b>#'+p.id+' · '+esc(p.type)+'</b><br>'+esc(p.reason)+'<br><span class="muted">Taklifchi: '+p.proposer_id+' · Tasdiqlar: '+p.approvals+'/2 · Holat: '+esc(p.status)+'</span>'+(p.status==="pending"?'<br><button onclick="vote('+p.id+',\'approve\')">Roziman</button><button onclick="vote('+p.id+',\'reject\')">Rad etaman</button>':'')+'</div>').join("")||"Hozircha qaror yo‘q."}catch(e){$("list").textContent=e.message}}
+window.vote=async(id,decision)=>{try{await req("/admin/proposals/"+id+"/vote",{method:"POST",body:JSON.stringify({decision})});await load()}catch(e){alert(e.message)}};
+$("send").onclick=async()=>{const type=$("type").value,reason=$("reason").value.trim();if(reason.length<5){$("msg").textContent="Sababni kamida 5 belgi yozing.";return}try{const data={action_type:type,target_user_id:$("target").value?Number($("target").value):null,amount:Number($("amount").value||0),reason};const r=await req("/admin/proposals",{method:"POST",body:JSON.stringify(data)});$("msg").className="ok";$("msg").textContent="Taklif yaratildi. ID: "+r.proposal_id;await load()}catch(e){$("msg").className="err";$("msg").textContent=e.message}};
+$("refresh").onclick=load;load();
+</script></body></html>
