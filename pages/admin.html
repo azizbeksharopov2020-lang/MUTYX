@@ -92,7 +92,7 @@ input{min-height:43px;padding:11px 13px!important;border-radius:11px!important;b
 <section class="card"><h2>YUKNOVA — Oddiy Admin boshqaruv paneli</h2><p id="status" class="muted">Tekshirilmoqda...</p><button id="reload">Yangilash</button><button id="logout">Chiqish</button></section>
 <section class="card" id="setupBox" hidden><h3>Birinchi adminni faollashtirish</h3><p class="muted">Bu bo‘lim faqat serverda belgilangan telefon raqami va maxfiy sozlash kaliti mos kelganda ishlaydi.</p><input id="setupKey" type="password" autocomplete="off" placeholder="ADMIN_SETUP_KEY maxfiy kaliti"><button id="setupAdmin" type="button">Adminni faollashtirish</button><p id="setupMessage" class="muted"></p></section>
 <section class="card" id="redeemBox" hidden><h3>Admin taklif kodini kiritish</h3><p class="muted">Sizga berilgan 16 belgili, bir martalik kodni kiriting.</p><input id="inviteCode" maxlength="16" autocomplete="off" placeholder="16 belgili maxsus kod"><button id="redeemInvite" type="button">Admin huquqini faollashtirish</button><p id="redeemMessage" class="muted"></p></section>
-<section class="card" id="inviteManage" hidden><h3>Adminlarni boshqarish</h3><p class="muted">Yangi Admin uchun 16 belgili, 7 kun amal qiladigan bir martalik kod yarating. Kodni faqat bir marta ko‘rasiz.</p><button id="createInvite" type="button">Yangi Admin kodi yaratish</button><div id="newInvite" class="item" hidden></div><h3 style="margin-top:18px">Faol Adminlar</h3><div id="managedAdmins">Yuklanmoqda...</div><h3 style="margin-top:18px">Taklif kodlari</h3><div id="inviteList">Yuklanmoqda...</div></section>
+<section class="card" id="inviteManage" hidden><h3>Super Admin — Adminlarni boshqarish</h3><p class="muted">Admin bo‘lishni so‘ragan odamning YUKNOVA akkauntiga bog‘langan telefon raqami va Gmail manzilini kiriting. Har bir odamga alohida, bir martalik 16 belgili kod beriladi. Kod 7 kun amal qiladi.</p><label for="invitePhone"><b>Telefon raqami</b></label><input id="invitePhone" type="tel" inputmode="tel" placeholder="+998901234567" maxlength="13"><label for="inviteEmail"><b>Gmail manzili</b></label><input id="inviteEmail" type="email" placeholder="namuna@gmail.com" maxlength="254"><button id="createInvite" type="button">Admin ochish va maxsus kod yaratish</button><div id="newInvite" class="item" hidden></div><h3 style="margin-top:18px">Faol Adminlar</h3><div id="managedAdmins">Yuklanmoqda...</div><h3 style="margin-top:18px">Taklif kodlari</h3><div id="inviteList">Yuklanmoqda...</div></section>
 <section class="card"><h3>Platforma ko‘rsatkichlari</h3><div id="overview" class="checks">Yuklanmoqda...</div></section>
 <section class="card"><h3>Yuklar nazorati</h3><p class="muted">Oxirgi 200 ta yuk va ularning holati.</p><div id="loads">Yuklanmoqda...</div></section>
 <section class="card"><h3>Foydalanuvchilar</h3><input id="userSearch" placeholder="Ism, telefon yoki ID bo‘yicha qidirish"><button id="searchUsers">Qidirish</button><div id="users">Yuklanmoqda...</div></section>
@@ -201,18 +201,23 @@ async function redeemAdminInvite(){
 async function loadInviteManager(){
  try{
   const [admins,invites]=await Promise.all([req("/admin/managed-admins"),req("/admin/invites")]);
-  $("managedAdmins").innerHTML=admins.map(x=>'<div class="item"><b>'+esc(x.full_name)+'</b> · '+esc(x.phone)+' · ID: '+x.user_id+' <button data-revoke-admin="'+x.user_id+'">Huquqni bekor qilish</button></div>').join("")||"Qo‘shimcha Adminlar yo‘q.";
+  $("managedAdmins").innerHTML=admins.map(x=>'<div class="item"><b>'+esc(x.full_name)+'</b><br>'+esc(x.phone)+' · '+esc(x.email||"Gmail kiritilmagan")+' · ID: '+x.user_id+' <button data-revoke-admin="'+x.user_id+'">Huquqni bekor qilish</button></div>').join("")||"Qo‘shimcha Adminlar yo‘q.";
   $("managedAdmins").querySelectorAll("[data-revoke-admin]").forEach(b=>b.addEventListener("click",async()=>{if(!confirm("Bu Admin huquqini bekor qilasizmi?"))return;try{await req("/admin/managed-admins/"+b.dataset.revokeAdmin,{method:"DELETE"});await loadInviteManager();}catch(e){alert(e.message);}}));
-  $("inviteList").innerHTML=invites.map(x=>'<div class="item">Kod #'+x.id+' · '+esc(x.status)+' · Amal qilish muddati: '+esc(x.expires_at)+(x.status==="faol"?' <button data-revoke-invite="'+x.id+'">Bekor qilish</button>':'')+'</div>').join("")||"Taklif kodlari yo‘q.";
+  $("inviteList").innerHTML=invites.map(x=>'<div class="item"><b>'+esc(x.phone)+'</b><br>'+esc(x.email)+' · '+esc(x.status)+' · Amal qilish muddati: '+esc(x.expires_at)+(x.status==="faol"?' <button data-revoke-invite="'+x.id+'">Bekor qilish</button>':'')+'</div>').join("")||"Taklif kodlari yo‘q.";
   $("inviteList").querySelectorAll("[data-revoke-invite]").forEach(b=>b.addEventListener("click",async()=>{try{await req("/admin/invites/"+b.dataset.revokeInvite,{method:"DELETE"});await loadInviteManager();}catch(e){alert(e.message);}}));
  }catch(e){$("managedAdmins").textContent=e.message;}
 }
 async function createAdminInvite(){
- const btn=$("createInvite"),out=$("newInvite");btn.disabled=true;out.hidden=false;out.textContent="Kod yaratilmoqda...";
+ const btn=$("createInvite"),out=$("newInvite");
+ const phone=$("invitePhone").value.trim(),email=$("inviteEmail").value.trim().toLowerCase();
+ if(!/^\\+998[0-9]{9}$/.test(phone)){alert("Telefon +998XXXXXXXXX formatida bo‘lsin.");return;}
+ if(!/^[^\\s@]+@gmail\\.com$/i.test(email)){alert("To‘g‘ri Gmail manzilini kiriting.");return;}
+ btn.disabled=true;out.hidden=false;out.textContent="Admin taklifi yaratilmoqda...";
  try{
-  const x=await req("/admin/invites",{method:"POST",body:"{}"});
-  out.innerHTML='<b>Yangi maxsus kod:</b> <strong style="letter-spacing:2px;font-size:19px">'+esc(x.code)+'</strong><br><span class="muted">7 kun amal qiladi. Kodni hozir nusxalab, Admin bo‘ladigan odamga yuboring.</span><br><button id="copyInvite">Kodni nusxalash</button>';
+  const x=await req("/admin/invites",{method:"POST",body:JSON.stringify({phone,email})});
+  out.innerHTML='<b>'+esc(phone)+' · '+esc(email)+'</b><br><span>Maxsus kod: </span><strong style="letter-spacing:2px;font-size:19px">'+esc(x.code)+'</strong><br><span class="muted">7 kun amal qiladi. Faqat shu telefon va Gmail akkaunti bilan ishlaydi. Kodni egasiga yuboring.</span><br><button id="copyInvite">Kodni nusxalash</button>';
   $("copyInvite").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(x.code);$("copyInvite").textContent="Nusxalandi";}catch(e){alert("Kodni qo‘lda nusxalang: "+x.code);}});
+  $("invitePhone").value="";$("inviteEmail").value="";
   await loadInviteManager();
  }catch(e){out.textContent=e.message;}
  finally{btn.disabled=false;}
