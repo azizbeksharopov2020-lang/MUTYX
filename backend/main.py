@@ -1751,6 +1751,19 @@ def vote_admin_proposal(proposal_id: int, data: AdminVoteIn, user: User = Depend
         count = db.scalar(select(func.count()).select_from(AdminProposalVote).where(AdminProposalVote.proposal_id == p.id, AdminProposalVote.decision == "approve")) or 0
         if count + 1 >= 2:
             p.status = "approved"
+            # Ikki tomonlama nazorat: taklif egasi + boshqa admin tasdiqlagach amal bajariladi.
+            if p.action_type == "permanent_block":
+                target = db.get(User, p.target_user_id) if p.target_user_id else None
+                if target is None:
+                    raise HTTPException(status_code=404, detail="Bloklanadigan foydalanuvchi topilmadi")
+                target_admin = admin_access(target, db)
+                if target.id == p.proposer_id or (target_admin and target_admin.role == "superadmin"):
+                    raise HTTPException(status_code=403, detail="Bu foydalanuvchini doimiy bloklab bo'lmaydi")
+                db.add(UserBlock(user_id=target.id, blocked_by=user.id, reason=p.reason, expires_at=None))
+            elif p.action_type in {"fine", "refund", "expense"}:
+                entry_type = {"fine": "fine", "refund": "refund", "expense": "expense"}[p.action_type]
+                db.add(FinanceEntry(entry_type=entry_type, amount=p.amount, note=p.reason,
+                                    related_user_id=p.target_user_id, created_by=user.id))
             db.add(AdminAudit(actor_id=user.id, action="proposal_approved", target_user_id=p.target_user_id, details="proposal=" + str(p.id)))
     db.commit()
     return {"success": True, "status": p.status}
