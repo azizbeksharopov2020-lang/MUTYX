@@ -154,6 +154,7 @@ async function init(){
  $("status").textContent="Admin vakolati tekshirilmoqda...";
  try{
   const a=await req("/admin/me");
+  if(a.role!=="superadmin"){location.href="admin.html";return;}
   $("setupBox").hidden=true;
   $("redeemBox").hidden=true;
   $("inviteManage").hidden=(a.role!=="superadmin");
