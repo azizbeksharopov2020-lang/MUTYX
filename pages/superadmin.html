@@ -87,18 +87,38 @@ input{min-height:43px;padding:11px 13px!important;border-radius:11px!important;b
 @media(max-width:800px){main{grid-template-columns:1fr;margin:18px auto 40px!important;padding:0 14px!important;gap:14px}main>.card:first-child{grid-column:auto;align-items:flex-start;flex-direction:column}#overview{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){main>.card{padding:17px!important}#overview{grid-template-columns:1fr 1fr}#overview .item strong{font-size:23px!important}header{min-height:62px}}
 </style>
-</head>
-<body><header><b>YUKNOVA | SUPER ADMIN</b><a href="admin.html">Admin panel</a><a href="cabinet.html">Kabinetga qaytish</a></header><main>
-<section class="card"><h2>YUKNOVA — Super Admin boshqaruv markazi</h2><p id="status" class="muted">Tekshirilmoqda...</p><button id="reload">Yangilash</button><button id="logout">Chiqish</button></section>
-<section class="card" id="setupBox" hidden><h3>YUKNOVA Super Adminni yaratish</h3><p class="muted">Bu faqat YUKNOVA egasining serverda belgilangan telefon raqami va maxfiy kaliti bilan ishlaydi. Super Admin barcha boshqaruv huquqlariga ega bo‘ladi.</p><input id="setupKey" type="password" autocomplete="off" placeholder="Render’dagi ADMIN_SETUP_KEY maxfiy kaliti"><button id="setupAdmin" type="button">Super Adminni yaratish</button><p id="setupMessage" class="muted"></p></section>
-<section class="card" id="redeemBox" hidden><h3>Admin taklif kodini kiritish</h3><p class="muted">Sizga berilgan 16 belgili, bir martalik kodni kiriting.</p><input id="inviteCode" maxlength="16" autocomplete="off" placeholder="16 belgili maxsus kod"><button id="redeemInvite" type="button">Admin huquqini faollashtirish</button><p id="redeemMessage" class="muted"></p></section>
-<section class="card" id="inviteManage" hidden><h3>Super Admin markazi — Adminlarni boshqarish</h3><p class="muted">Admin bo‘lishni so‘ragan odamning YUKNOVA akkauntiga bog‘langan telefon raqami va Gmail manzilini kiriting. Har bir odamga alohida, bir martalik 16 belgili kod beriladi. Kod 1 soat amal qiladi.</p><label for="invitePhone"><b>Telefon raqami</b></label><input id="invitePhone" type="tel" inputmode="tel" placeholder="+998901234567" maxlength="13"><label for="inviteEmail"><b>Gmail manzili</b></label><input id="inviteEmail" type="email" placeholder="namuna@gmail.com" maxlength="254"><button id="createInvite" type="button">Admin ochish va maxsus kod yaratish</button><div id="newInvite" class="item" hidden></div><h3 style="margin-top:18px">Faol Adminlar</h3><div id="managedAdmins">Yuklanmoqda...</div><h3 style="margin-top:18px">Taklif kodlari</h3><div id="inviteList">Yuklanmoqda...</div></section>
-<section class="card"><h3>Platforma nazorati</h3><div id="overview" class="checks">Yuklanmoqda...</div></section>
-<section class="card"><h3>Yuklar nazorati</h3><p class="muted">Oxirgi 200 ta yuk va ularning holati.</p><div id="loads">Yuklanmoqda...</div></section>
-<section class="card"><h3>Foydalanuvchilar</h3><input id="userSearch" placeholder="Ism, telefon yoki ID bo‘yicha qidirish"><button id="searchUsers">Qidirish</button><div id="users">Yuklanmoqda...</div></section>
-<section class="card"><h3>Shikoyatlar</h3><p class="muted">Faqat complaints.manage ruxsatiga ega adminlar ko‘ra oladi.</p><div id="complaints">Yuklanmoqda...</div></section>
-
-</main>  <script src="config.js"></script>
+<style id="superadmin-console">
+:root{--sa-navy:#07172e;--sa-blue:#1677e8;--sa-cyan:#31c5ff;--sa-bg:#eef4fb;--sa-line:#dce7f3}
+body{background:linear-gradient(145deg,#eaf2fc,#f7faff 55%,#e7f3ff)!important;color:#12243d}
+header{background:linear-gradient(110deg,#06152b,#0d3765 62%,#075a91)!important;padding:18px 5%!important;display:flex;gap:18px;flex-wrap:wrap}
+header b{font-size:19px;letter-spacing:1.5px;color:#fff}
+header a{color:#bde8ff!important}
+main{max-width:1180px!important;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:26px auto!important}
+main>.card{margin:0!important;padding:23px!important;border:1px solid #dce9f7!important;border-radius:20px!important;box-shadow:0 14px 32px #09294c12!important;background:linear-gradient(145deg,#fff,#f4f9ff)!important;min-width:0}
+main>.card:first-child{grid-column:1/-1;background:linear-gradient(120deg,#071a33,#124879)!important;color:#fff!important;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+main>.card:first-child h2{color:white;font-size:clamp(21px,3vw,30px);margin:0}
+main>.card:first-child p{color:#c8e5ff}
+main>.card:first-child button{background:linear-gradient(120deg,#21a8ff,#0871d8)!important}
+main>.card:nth-child(2),main>.card:nth-child(3),main>.card:nth-child(4){grid-column:1/-1}
+main h3{color:#0b3764;border-bottom:1px solid #e5edf6;padding-bottom:10px}
+#overview{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+#overview .item{border:1px solid #dce9f7;border-radius:14px;background:#f5faff;padding:15px;text-align:center}
+#overview .item strong{font-size:27px;color:#0874cf}
+.item{overflow-wrap:anywhere}
+input{max-width:100%}
+@media(max-width:760px){main{grid-template-columns:1fr;margin:16px auto!important;padding:0 12px!important}main>.card,main>.card:first-child{grid-column:1}#overview{grid-template-columns:repeat(2,minmax(0,1fr))}main>.card{padding:17px!important}}
+</style></head><body>
+<header><b>YUKNOVA | SUPER ADMIN CENTER</b><a href="admin.html">Oddiy Admin paneli</a><a href="cabinet.html">Kabinetga qaytish</a></header>
+<main>
+<section class="card"><div><div style="font-size:12px;letter-spacing:2px;color:#8bd8ff;font-weight:800">OWNER CONTROL ROOM</div><h2>Super Admin boshqaruv markazi</h2><p id="status" class="muted">Super Admin vakolati tekshirilmoqda...</p></div><div><button id="reload">Ma’lumotlarni yangilash</button><button id="logout">Xavfsiz chiqish</button></div></section>
+<section class="card" id="setupBox" hidden><h3>Birinchi Super Adminni faollashtirish</h3><p class="muted">Faqat loyiha egasining serverda belgilangan telefon raqami va maxfiy kaliti bilan ishlaydi.</p><input id="setupKey" type="password" autocomplete="off" placeholder="ADMIN_SETUP_KEY maxfiy kaliti"><button id="setupAdmin" type="button">Super Adminni yaratish</button><p id="setupMessage" class="muted"></p></section>
+<section class="card" id="redeemBox" hidden><h3>Admin taklif kodini faollashtirish</h3><p class="muted">Bu bo‘lim oddiy admin taklifini faollashtirish uchun.</p><input id="inviteCode" maxlength="16" autocomplete="off" placeholder="16 belgili maxsus kod"><button id="redeemInvite" type="button">Kodni tasdiqlash</button><p id="redeemMessage" class="muted"></p></section>
+<section class="card" id="inviteManage" hidden><h3>Adminlarni tayinlash va boshqarish</h3><p class="muted">Har bir administrator uchun alohida, bir martalik 16 belgili kod yarating. Kod 1 soat amal qiladi va ko‘rsatilgan telefon hamda Gmail akkauntiga bog‘lanadi.</p><label for="invitePhone"><b>Admin telefon raqami</b></label><input id="invitePhone" type="tel" inputmode="tel" placeholder="+998901234567" maxlength="13"><label for="inviteEmail"><b>Admin Gmail manzili</b></label><input id="inviteEmail" type="email" placeholder="namuna@gmail.com" maxlength="254"><button id="createInvite" type="button">Yangi admin uchun kod yaratish</button><div id="newInvite" class="item" hidden></div><h3 style="margin-top:22px">Faol administratorlar</h3><div id="managedAdmins">Yuklanmoqda...</div><h3 style="margin-top:22px">Yuborilgan takliflar</h3><div id="inviteList">Yuklanmoqda...</div></section>
+<section class="card"><h3>Platformaning umumiy ko‘rsatkichlari</h3><div id="overview">Ma’lumot yuklanmoqda...</div></section>
+<section class="card"><h3>Yuklar va buyurtmalar nazorati</h3><p class="muted">Platformadagi so‘nggi yuklar holati.</p><div id="loads">Yuklanmoqda...</div></section>
+<section class="card"><h3>Foydalanuvchilar reyestri</h3><input id="userSearch" placeholder="Ism, telefon yoki ID bo‘yicha qidirish"><button id="searchUsers">Foydalanuvchini qidirish</button><div id="users">Yuklanmoqda...</div></section>
+<section class="card"><h3>Shikoyatlar va nizolar</h3><p class="muted">Shikoyatlarni ko‘rib chiqish va qaror kiritish.</p><div id="complaints">Yuklanmoqda...</div></section>
+</main><script src="config.js"></script>
 <script>
 const API=window.YUKNOVA_API_URL;
 const token=localStorage.getItem("mutx_token");
