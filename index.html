@@ -352,6 +352,44 @@ h1{font-size:clamp(39px,9vw,52px);margin:0 0 12px}
 
 
 .language-switch{height:38px;border:1px solid #dce6f2;border-radius:10px;padding:0 9px;background:#fff;color:#172b45;font-weight:800;cursor:pointer;font-size:13px;outline:none}.language-switch:focus{border-color:#0866e8;box-shadow:0 0 0 3px #0866e822}@media(max-width:760px){.language-switch{height:35px;padding:0 6px;font-size:12px}}
+
+/* YUKNOVA mobile-app home experience */
+body{background:#f4f8fd}
+@media(max-width:700px){
+ body{padding-bottom:calc(82px + env(safe-area-inset-bottom))}
+ header{height:62px;background:rgba(255,255,255,.96);backdrop-filter:blur(14px);box-shadow:0 4px 18px #1027460b}
+ .brand{font-size:19px;gap:6px}
+ .brand small{font-size:9px}
+ .logo{width:35px;height:32px}
+ .nav>div{gap:6px!important}
+ .nav>div .outline{display:none}
+ .nav>div .primary{font-size:11px;padding:9px 11px;border-radius:11px}
+ .menu{display:block;border:0;border-radius:11px;background:#eaf3ff;color:#1265c4;font-size:21px;padding:7px 10px}
+ nav{display:none;position:absolute;top:60px;left:4%;right:4%;padding:9px;background:#fff;border:1px solid #e4edf7;border-radius:16px;box-shadow:0 14px 32px #10274620;flex-direction:column;align-items:stretch}
+ nav.open{display:flex}
+ nav a{padding:12px 14px;border-radius:11px;font-size:14px}
+ .hero{background:linear-gradient(155deg,#eaf5ff,#f8fbff 70%)}
+ .hero-grid{padding-bottom:4px}
+ .copy h1{font-size:clamp(37px,9vw,48px);letter-spacing:-1.8px}
+ .copy p{font-size:14px;line-height:1.55}
+ .copy .actions .btn{min-height:48px;border-radius:14px}
+ .truck-art{border-radius:28px;overflow:hidden;box-shadow:0 14px 30px #123b5b20}
+ .hero-stats{background:#fff;border:1px solid #e6eef8;border-radius:17px;margin-top:12px;padding:12px 9px!important;box-shadow:0 6px 20px #123b5b08}
+ .hero-stats .stat-item{justify-content:center}
+ .quick{padding-top:14px}
+ .tile{border:1px solid #e8eff7;border-radius:17px;box-shadow:0 7px 18px #123b5b0a}
+ .content.soft#about{background:#f4f8fd;border-radius:24px 24px 0 0}
+ .step{background:#fff;border:1px solid #e8eff7;border-radius:16px;padding-top:48px!important;box-shadow:0 5px 16px #123b5b08}
+ .step .num{top:10px!important;left:10px!important}
+ .step .ico{top:10px!important;left:auto!important;right:12px}
+ footer{padding-bottom:22px}
+ #yuknovaInstall{bottom:calc(88px + env(safe-area-inset-bottom));right:12px}
+ .yn-home-bottom-nav{position:fixed;z-index:1000;left:10px;right:10px;bottom:calc(9px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:7px 6px;background:rgba(8,28,53,.97);border:1px solid #ffffff25;border-radius:19px;box-shadow:0 12px 35px #071a3350;backdrop-filter:blur(16px)}
+ .yn-home-bottom-nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:48px;color:#dcecff;text-decoration:none;font-size:10px;font-weight:750;border-radius:12px}
+ .yn-home-bottom-nav a span{font-size:19px;line-height:1.1}
+ .yn-home-bottom-nav a:active,.yn-home-bottom-nav a:focus{background:#176fd0;color:#fff;outline:0}
+}
+@media(min-width:701px){.yn-home-bottom-nav{display:none}}
 </style>
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#0866e8">
@@ -397,6 +435,13 @@ h1{font-size:clamp(39px,9vw,52px);margin:0 0 12px}
 <a class="role-card role-freight" href="pages/register.html"><span>⬡</span><div><h3>Yuk tashish</h3><p>Bir platformada</p></div></a>
 </section>
 </main>
+
+<nav class="yn-home-bottom-nav" aria-label="YUKNOVA ilova menyusi">
+<a href="#top"><span>⌂</span>Bosh sahifa</a>
+<a href="pages/owner.html"><span>📦</span>Yuk joylash</a>
+<a href="pages/driver.html"><span>🚚</span>Yuk topish</a>
+<a href="pages/login.html"><span>👤</span>Kabinet</a>
+</nav>
 <footer><div class="wrap"><div class="foot"><a class="brand" href="#top" style="color:white">🚚 YUK<span>NOVA</span></a><div class="footlinks"><a href="#top">Bosh sahifa</a><a href="#services">Xizmatlar</a><a href="#about">Biz haqimizda</a><a href="pages/login.html">Kirish</a><a href="pages/register.html">Ro‘yxatdan o‘tish</a></div></div><div class="copyright">© 2026 YUKNOVA. Barcha huquqlar himoyalangan.</div></div></footer>
 <script>
 const menu=document.getElementById('menu'),nav=document.getElementById('nav');
