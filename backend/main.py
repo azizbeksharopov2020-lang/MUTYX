@@ -1941,3 +1941,54 @@ def close_support_thread(thread_id: int, user: User = Depends(current_user), db:
     thread.status = "closed"; thread.updated_at = utcnow()
     db.commit()
     return {"success":True}
+
+
+// -------------------- YUKNOVA: alohida 100 ta sinov moliyaviy yozuvi --------------------
+class TestFinanceEntry(Base):
+    __tablename__ = "mutx_test_finance_entries"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    entry_type: Mapped[str] = mapped_column(String(20), index=True)
+    amount: Mapped[int] = mapped_column(Integer)
+    note: Mapped[str] = mapped_column(String(500))
+    created_by: Mapped[int] = mapped_column(ForeignKey("mutx_users.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+Base.metadata.create_all(engine)
+
+@app.get("/admin/finance/test")
+def get_test_finance(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    require_admin(user, db)
+    rows = list(db.scalars(select(TestFinanceEntry).order_by(TestFinanceEntry.id.asc()).limit(200)))
+    totals = {k: sum(x.amount for x in rows if x.entry_type == k)
+              for k in ("income", "expense", "commission", "fine", "refund")}
+    totals["net"] = totals["income"] + totals["commission"] + totals["fine"] - totals["expense"] - totals["refund"]
+    return {"is_test": True, "count": len(rows), "totals": totals,
+            "entries": [{"id": x.id, "type": x.entry_type, "amount": x.amount,
+                         "note": x.note, "created_by": x.created_by,
+                         "created_at": x.created_at.isoformat() if x.created_at else None,
+                         "is_test": True} for x in rows]}
+
+@app.post("/admin/finance/test-seed")
+def seed_test_finance(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    access = require_admin(user, db)
+    if access.role != "superadmin":
+        raise HTTPException(status_code=403, detail="Sinov yozuvlarini yaratish faqat Super Adminga ruxsat")
+    existing = list(db.scalars(select(TestFinanceEntry).order_by(TestFinanceEntry.id.asc())))
+    if len(existing) >= 100:
+        return {"success": True, "created": 0, "count": len(existing), "message": "100 ta sinov yozuvi avvaldan mavjud"}
+    types = ("income", "expense", "commission", "fine", "refund")
+    labels = {"income": "Sinov daromadi", "expense": "Sinov xarajati",
+              "commission": "Sinov komissiyasi", "fine": "Sinov jarimasi",
+              "refund": "Sinov qaytarimi"}
+    created = 0
+    for i in range(len(existing), 100):
+        kind = types[i % len(types)]
+        amount = (i + 1) * 10000
+        db.add(TestFinanceEntry(entry_type=kind, amount=amount,
+                                note=f"TEST · {labels[kind]} #{i + 1} · Haqiqiy to'lov emas",
+                                created_by=user.id,
+                                created_at=utcnow() - timedelta(days=(99 - i))))
+        created += 1
+    db.commit()
+    return {"success": True, "created": created, "count": 100,
+            "message": "100 ta alohida sinov moliyaviy yozuvi yaratildi"}
