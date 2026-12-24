@@ -197,6 +197,19 @@ class AdminAccess(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
+class AdminInvite(Base):
+    __tablename__ = "mutx_admin_invites"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    created_by: Mapped[int] = mapped_column(ForeignKey("mutx_users.id"))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    used_by: Mapped[Optional[int]] = mapped_column(ForeignKey("mutx_users.id"), nullable=True)
+    used_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
 class AdminAudit(Base):
     __tablename__ = "mutx_admin_audit"
 
@@ -530,15 +543,15 @@ def setup_admin(
     permissions = ",".join(sorted(ALLOWED_ADMIN_PERMISSIONS))
     access = AdminAccess(
         user_id=user.id,
-        role="admin",
-        permissions=permissions,
+        role="superadmin",
+        permissions="*",
         active=True,
         created_by=user.id,
     )
     db.add(access)
     db.add(AdminAudit(actor_id=user.id, action="admin_bootstrap", target_user_id=user.id))
     db.commit()
-    return {"success": True, "role": "admin", "permissions": sorted(ALLOWED_ADMIN_PERMISSIONS)}
+    return {"success": True, "role": "superadmin", "permissions": ["*"]}
 
 
 @app.get("/admin/users")
@@ -569,71 +582,140 @@ def admin_users(
     ]
 
 
-class AdminGrantIn(BaseModel):
-    user_id: int
-    permissions: List[str] = Field(default_factory=list)
-
-
 ALLOWED_ADMIN_PERMISSIONS = {
     "users.read", "users.manage", "loads.read", "loads.manage",
     "complaints.manage", "finance.read",
 }
 
 
-@app.post("/admin/admins")
-def grant_admin(
-    data: AdminGrantIn,
+class AdminInviteRedeemIn(BaseModel):
+    code: str = Field(min_length=16, max_length=16)
+
+
+def invite_hash(code: str) -> str:
+    return hashlib.sha256(("YUKNOVA_ADMIN_INVITE:" + code.upper() + SECRET_KEY).encode()).hexdigest()
+
+
+@app.post("/admin/invites")
+def create_admin_invite(
     user: User = Depends(current_user),
     db: Session = Depends(get_db),
 ):
-    actor_access = require_admin(user, db)
-    if actor_access.role != "superadmin":
-        raise HTTPException(status_code=403, detail="Adminni faqat Super Admin tayinlaydi")
-    target = db.get(User, data.user_id)
-    if target is None:
-        raise HTTPException(status_code=404, detail="Foydalanuvchi topilmadi")
-    if not target.verified:
-        raise HTTPException(status_code=409, detail="Admin qilishdan oldin foydalanuvchi shaxsini tasdiqlash kerak")
-    if data.user_id == user.id:
-        raise HTTPException(status_code=400, detail="O'zingizga admin vakolati berib bo'lmaydi")
-    if any(p not in ALLOWED_ADMIN_PERMISSIONS for p in data.permissions):
-        raise HTTPException(status_code=400, detail="Noma'lum ruxsat turi")
-    access = db.scalar(select(AdminAccess).where(AdminAccess.user_id == target.id))
-    if access and access.role == "superadmin":
-        raise HTTPException(status_code=409, detail="Super Admin vakolatini bu yerdan o'zgartirib bo'lmaydi")
-    if access is None:
-        access = AdminAccess(user_id=target.id, role="admin", active=True, created_by=user.id)
-        db.add(access)
-    access.role = "admin"
-    access.permissions = ",".join(sorted(set(data.permissions)))
-    access.active = True
-    access.created_by = user.id
-    db.add(AdminAudit(
-        actor_id=user.id,
-        action="admin_granted",
-        target_user_id=target.id,
-        details=access.permissions,
-    ))
+    access = require_admin(user, db)
+    if access.role != "superadmin":
+        raise HTTPException(status_code=403, detail="Admin kodini faqat asosiy Admin yaratadi")
+    alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    code = "".join(secrets.choice(alphabet) for _ in range(16))
+    invite = AdminInvite(
+        code_hash=invite_hash(code),
+        created_by=user.id,
+        expires_at=utcnow() + timedelta(days=7),
+        active=True,
+    )
+    db.add(invite)
+    db.add(AdminAudit(actor_id=user.id, action="admin_invite_created", details="7 kunlik taklif kodi"))
     db.commit()
-    return {"success": True, "user_id": target.id, "role": "admin", "permissions": data.permissions}
+    db.refresh(invite)
+    return {"success": True, "id": invite.id, "code": code, "expires_at": invite.expires_at.isoformat()}
 
 
-@app.delete("/admin/admins/{target_user_id}")
-def revoke_admin(
-    target_user_id: int,
+@app.get("/admin/invites")
+def list_admin_invites(
     user: User = Depends(current_user),
     db: Session = Depends(get_db),
 ):
-    actor_access = require_admin(user, db)
-    if actor_access.role != "superadmin":
-        raise HTTPException(status_code=403, detail="Adminni faqat Super Admin bekor qiladi")
-    access = db.scalar(select(AdminAccess).where(AdminAccess.user_id == target_user_id))
-    if access is None or access.role != "admin":
+    access = require_admin(user, db)
+    if access.role != "superadmin":
+        raise HTTPException(status_code=403, detail="Faqat asosiy Admin kodlarni boshqaradi")
+    rows = db.scalars(select(AdminInvite).order_by(AdminInvite.id.desc()).limit(100))
+    now = utcnow()
+    result = []
+    for item in rows:
+        expiry = item.expires_at if item.expires_at.tzinfo else item.expires_at.replace(tzinfo=timezone.utc)
+        state = "ishlatilgan" if item.used_by else ("bekor qilingan" if not item.active else ("muddati tugagan" if expiry < now else "faol"))
+        result.append({"id": item.id, "status": state, "expires_at": item.expires_at.isoformat(), "used_by": item.used_by})
+    return result
+
+
+@app.delete("/admin/invites/{invite_id}")
+def revoke_admin_invite(
+    invite_id: int,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    access = require_admin(user, db)
+    if access.role != "superadmin":
+        raise HTTPException(status_code=403, detail="Faqat asosiy Admin kodni bekor qiladi")
+    invite = db.get(AdminInvite, invite_id)
+    if invite is None:
+        raise HTTPException(status_code=404, detail="Taklif kodi topilmadi")
+    invite.active = False
+    db.add(AdminAudit(actor_id=user.id, action="admin_invite_revoked", details=f"Taklif #{invite.id}"))
+    db.commit()
+    return {"success": True, "message": "Kod bekor qilindi"}
+
+
+@app.post("/admin/invites/redeem")
+def redeem_admin_invite(
+    data: AdminInviteRedeemIn,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    existing = admin_access(user, db)
+    if existing and existing.active:
+        raise HTTPException(status_code=409, detail="Sizda Admin huquqi allaqachon mavjud")
+    code = data.code.strip().upper()
+    invite = db.scalar(select(AdminInvite).where(AdminInvite.code_hash == invite_hash(code)))
+    if invite is None or not invite.active or invite.used_by is not None:
+        raise HTTPException(status_code=403, detail="Kod noto'g'ri yoki ishlatilgan")
+    expiry = invite.expires_at if invite.expires_at.tzinfo else invite.expires_at.replace(tzinfo=timezone.utc)
+    if expiry < utcnow():
+        invite.active = False
+        db.commit()
+        raise HTTPException(status_code=410, detail="Kodning amal qilish muddati tugagan")
+    invite.active = False
+    invite.used_by = user.id
+    invite.used_at = utcnow()
+    permissions = ",".join(sorted(ALLOWED_ADMIN_PERMISSIONS))
+    if existing is None:
+        existing = AdminAccess(user_id=user.id, role="admin", permissions=permissions, active=True, created_by=invite.created_by)
+        db.add(existing)
+    else:
+        existing.role = "admin"
+        existing.permissions = permissions
+        existing.active = True
+        existing.created_by = invite.created_by
+    db.add(AdminAudit(actor_id=invite.created_by, action="admin_invite_used", target_user_id=user.id, details=f"Taklif #{invite.id}"))
+    db.commit()
+    return {"success": True, "role": "admin", "permissions": sorted(ALLOWED_ADMIN_PERMISSIONS)}
+
+
+@app.get("/admin/managed-admins")
+def managed_admins(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    access = require_admin(user, db)
+    if access.role != "superadmin":
+        raise HTTPException(status_code=403, detail="Faqat asosiy Admin boshqaradi")
+    rows = db.scalars(select(AdminAccess).where(AdminAccess.active.is_(True), AdminAccess.role == "admin").order_by(AdminAccess.id.desc()))
+    result = []
+    for item in rows:
+        target = db.get(User, item.user_id)
+        if target:
+            result.append({"user_id": target.id, "full_name": target.full_name, "phone": target.phone[:4] + "****" + target.phone[-2:]})
+    return result
+
+
+@app.delete("/admin/managed-admins/{target_user_id}")
+def revoke_managed_admin(target_user_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    access = require_admin(user, db)
+    if access.role != "superadmin":
+        raise HTTPException(status_code=403, detail="Faqat asosiy Admin vakolatni bekor qiladi")
+    target_access = db.scalar(select(AdminAccess).where(AdminAccess.user_id == target_user_id, AdminAccess.role == "admin"))
+    if target_access is None:
         raise HTTPException(status_code=404, detail="Admin topilmadi")
-    access.active = False
+    target_access.active = False
     db.add(AdminAudit(actor_id=user.id, action="admin_revoked", target_user_id=target_user_id))
     db.commit()
-    return {"success": True, "message": "Admin vakolati bekor qilindi"}
+    return {"success": True, "message": "Admin huquqi bekor qilindi"}
 
 
 class ComplaintIn(BaseModel):
