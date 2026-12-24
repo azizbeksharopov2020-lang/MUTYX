@@ -210,8 +210,8 @@ async function loadInviteManager(){
 async function createAdminInvite(){
  const btn=$("createInvite"),out=$("newInvite");
  const phone=$("invitePhone").value.trim(),email=$("inviteEmail").value.trim().toLowerCase();
- if(!/^\\+998[0-9]{9}$/.test(phone)){alert("Telefon +998XXXXXXXXX formatida bo‘lsin.");return;}
- if(!/^[^\\s@]+@gmail\\.com$/i.test(email)){alert("To‘g‘ri Gmail manzilini kiriting.");return;}
+ if(!/^\+998[0-9]{9}$/.test(phone)){alert("Telefon +998XXXXXXXXX formatida bo‘lsin.");return;}
+ if(!/^[^\s@]+@gmail\.com$/i.test(email)){alert("To‘g‘ri Gmail manzilini kiriting.");return;}
  btn.disabled=true;out.hidden=false;out.textContent="Admin taklifi yaratilmoqda...";
  try{
   const x=await req("/admin/invites",{method:"POST",body:JSON.stringify({phone,email})});
