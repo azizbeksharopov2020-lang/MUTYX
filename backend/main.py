@@ -1666,3 +1666,79 @@ def my_rating(user: User = Depends(current_user), db: Session = Depends(get_db))
         key = "as_driver" if role == "driver" else "as_owner"
         result[key] = {"avg": round(float(avg), 1), "count": count}
     return result
+
+
+class AdminProposal(Base):
+    __tablename__ = "mutx_admin_proposals"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    proposer_id: Mapped[int] = mapped_column(ForeignKey("mutx_users.id"))
+    action_type: Mapped[str] = mapped_column(String(24))
+    target_user_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    amount: Mapped[int] = mapped_column(Integer, default=0)
+    reason: Mapped[str] = mapped_column(String(500))
+    status: Mapped[str] = mapped_column(String(16), default="pending")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+class AdminProposalVote(Base):
+    __tablename__ = "mutx_admin_proposal_votes"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    proposal_id: Mapped[int] = mapped_column(ForeignKey("mutx_admin_proposals.id"))
+    admin_id: Mapped[int] = mapped_column(ForeignKey("mutx_users.id"))
+    decision: Mapped[str] = mapped_column(String(12))
+
+Base.metadata.create_all(engine)
+
+class AdminProposalIn(BaseModel):
+    action_type: str
+    target_user_id: Optional[int] = None
+    amount: int = Field(default=0, ge=0, le=2000000000)
+    reason: str = Field(min_length=5, max_length=500)
+
+class AdminVoteIn(BaseModel):
+    decision: str
+
+@app.post("/admin/proposals")
+def create_admin_proposal(data: AdminProposalIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    require_admin(user, db)
+    if data.action_type not in {"fine", "refund", "permanent_block", "expense"}:
+        raise HTTPException(status_code=400, detail="Amal turi noto'g'ri")
+    if data.action_type in {"fine", "refund", "expense"} and data.amount < 1:
+        raise HTTPException(status_code=400, detail="Miqdor kiritilishi shart")
+    if data.action_type == "permanent_block" and (not data.target_user_id or not db.get(User, data.target_user_id)):
+        raise HTTPException(status_code=404, detail="Foydalanuvchi topilmadi")
+    p = AdminProposal(proposer_id=user.id, action_type=data.action_type, target_user_id=data.target_user_id, amount=data.amount, reason=data.reason)
+    db.add(p); db.commit(); db.refresh(p)
+    return {"success": True, "proposal_id": p.id, "status": p.status}
+
+@app.get("/admin/proposals")
+def get_admin_proposals(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    require_admin(user, db)
+    rows = db.scalars(select(AdminProposal).order_by(AdminProposal.id.desc()).limit(200))
+    result = []
+    for p in rows:
+        votes = list(db.scalars(select(AdminProposalVote).where(AdminProposalVote.proposal_id == p.id)))
+        result.append({"id":p.id,"proposer_id":p.proposer_id,"type":p.action_type,"target_user_id":p.target_user_id,"amount":p.amount,"reason":p.reason,"status":p.status,"approvals":sum(v.decision == "approve" for v in votes)})
+    return result
+
+@app.post("/admin/proposals/{proposal_id}/vote")
+def vote_admin_proposal(proposal_id: int, data: AdminVoteIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    require_admin(user, db)
+    if data.decision not in {"approve", "reject"}:
+        raise HTTPException(status_code=400, detail="Ovoz noto'g'ri")
+    p = db.get(AdminProposal, proposal_id)
+    if not p or p.status != "pending":
+        raise HTTPException(status_code=404, detail="Qaror topilmadi")
+    if p.proposer_id == user.id:
+        raise HTTPException(status_code=403, detail="Taklif egasi o'z taklifini tasdiqlay olmaydi")
+    if db.scalar(select(AdminProposalVote).where(AdminProposalVote.proposal_id == p.id, AdminProposalVote.admin_id == user.id)):
+        raise HTTPException(status_code=409, detail="Siz allaqachon ovoz bergansiz")
+    db.add(AdminProposalVote(proposal_id=p.id, admin_id=user.id, decision=data.decision))
+    if data.decision == "reject":
+        p.status = "rejected"
+    else:
+        count = db.scalar(select(func.count()).select_from(AdminProposalVote).where(AdminProposalVote.proposal_id == p.id, AdminProposalVote.decision == "approve")) or 0
+        if count + 1 >= 2:
+            p.status = "approved"
+            db.add(AdminAudit(actor_id=user.id, action="proposal_approved", target_user_id=p.target_user_id, details="proposal=" + str(p.id)))
+    db.commit()
+    return {"success": True, "status": p.status}
