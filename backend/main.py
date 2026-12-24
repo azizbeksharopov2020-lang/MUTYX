@@ -655,11 +655,11 @@ def create_admin_invite(
         created_by=user.id,
         target_phone=phone,
         target_email=email,
-        expires_at=utcnow() + timedelta(days=7),
+        expires_at=utcnow() + timedelta(hours=1),
         active=True,
     )
     db.add(invite)
-    db.add(AdminAudit(actor_id=user.id, action="admin_invite_created", details="7 kunlik taklif kodi"))
+    db.add(AdminAudit(actor_id=user.id, action="admin_invite_created", details="1 soatlik taklif kodi"))
     db.commit()
     db.refresh(invite)
     return {"success": True, "id": invite.id, "code": code, "expires_at": invite.expires_at.isoformat()}
