@@ -1,4 +1,4 @@
-const CACHE_NAME = "yuknova-pwa-v2";
+const CACHE_NAME = "yuknova-pwa-v3";
 const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icons/yuknova.svg"];
 
 self.addEventListener("install", (event) => {
