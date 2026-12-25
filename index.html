@@ -400,6 +400,64 @@ body{background:#f4f8fd}
 <style>
 #yuknovaInstall{display:none;position:fixed;right:16px;bottom:18px;z-index:9999;border:0;border-radius:999px;padding:13px 18px;background:#0866e8;color:#fff;font:700 14px Arial,sans-serif;box-shadow:0 8px 24px #10274635}
 </style>
+
+<style id="ynMobileNavFix">
+/* YUKNOVA telefonlar uchun yakuniy moslashuv */
+html,body{max-width:100%;overflow-x:hidden}
+img,svg,video{max-width:100%}
+button,a,select,input{touch-action:manipulation}
+@media(max-width:700px){
+  header{height:66px;position:sticky;top:0}
+  header .nav{width:92%;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:7px}
+  .brand{font-size:19px;gap:5px;min-width:0}
+  .brand small{font-size:9px}
+  .logo{width:36px;height:34px;flex:0 0 auto}
+  #nav{display:none;position:absolute;top:66px;left:4%;right:4%;z-index:1001;background:#fff;padding:9px;border:1px solid #e3edf7;border-radius:14px;box-shadow:0 14px 30px #10274625;flex-direction:column;align-items:stretch;gap:3px}
+  #nav.open{display:flex}
+  #nav a{display:block;padding:12px 13px;font-size:14px}
+  .nav>div:last-child{gap:5px!important}
+  .nav>div:last-child .outline{display:none}
+  .nav>div:last-child .primary{font-size:11px;padding:9px 10px;white-space:nowrap}
+  .language-switch{max-width:68px;font-size:12px;padding:7px 3px}
+  .menu{display:block;min-width:40px;min-height:40px;padding:6px 10px}
+  .hero-grid{grid-template-columns:minmax(0,1fr);gap:0}
+  .copy{min-width:0}
+  .copy h1{font-size:clamp(35px,9vw,48px);overflow-wrap:anywhere}
+  .copy p{font-size:15px}
+  .actions{display:grid;grid-template-columns:1fr 1fr}
+  .actions .btn{min-width:0;text-align:center;font-size:13px;padding:12px 8px}
+  .truck-art{width:100%;min-width:0;margin:14px 0 0;height:230px;min-height:230px;border-radius:22px;overflow:hidden}
+  .truck-art img{width:100%;height:230px;max-height:230px;object-fit:cover;border-radius:22px}
+  .hero-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:14px 0}
+  .hero-stats .stat-item{min-width:0;gap:5px;justify-content:flex-start}
+  .hero-stats b{font-size:13px}
+  .hero-stats small{font-size:9px;line-height:1.25}
+  .quick{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .tile{min-width:0;min-height:92px;padding:11px;gap:8px}
+  .tile i{font-size:23px}
+  .tile h3{font-size:12px;overflow-wrap:anywhere}
+  .tile p{font-size:10px}
+  .steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .vehicles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .trust{grid-template-columns:1fr;padding:19px}
+  .wrap{width:92%}
+  .content{padding:38px 0!important}
+  .cta{display:block;padding:19px}
+  .cta .btn{width:100%;margin-top:12px}
+  footer{padding-bottom:100px}
+  #yuknovaInstall{bottom:calc(82px + env(safe-area-inset-bottom));right:12px}
+  .yn-home-bottom-nav{position:fixed;z-index:1000;left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:7px 6px;background:rgba(8,28,53,.97);border:1px solid #ffffff25;border-radius:18px;box-shadow:0 12px 35px #071a3350;backdrop-filter:blur(16px)}
+  .yn-home-bottom-nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:48px;color:#dcecff;text-decoration:none;font-size:10px;font-weight:750;border-radius:12px}
+  .yn-home-bottom-nav a span{font-size:19px;line-height:1.1}
+}
+@media(min-width:701px){.yn-home-bottom-nav{display:none}}
+@media(max-width:360px){
+  .nav>div:last-child .primary{font-size:10px;padding:8px}
+  .hero-stats{grid-template-columns:1fr}
+  .hero-stats .stat-item{justify-content:flex-start}
+  .actions{grid-template-columns:1fr}
+}
+</style>
 </head>
 <body>
 <header><div class="wrap nav">
@@ -474,6 +532,38 @@ window.addEventListener("appinstalled", () => {
   const button = document.getElementById("yuknovaInstall");
   if (button) button.style.display = "none";
 });
+</script>
+
+<nav class="yn-home-bottom-nav" aria-label="Telefon menyusi">
+  <a href="#top"><span>🏠</span>Bosh sahifa</a>
+  <a href="pages/driver.html"><span>🔎</span>Yuk qidirish</a>
+  <a href="pages/owner.html"><span>📦</span>Yuk joylash</a>
+  <a href="pages/profile.html"><span>👤</span>Profil</a>
+</nav>
+<script id="ynMobileNavFix">
+(() => {
+  const menu=document.getElementById("menu");
+  const nav=document.getElementById("nav");
+  if(!menu||!nav)return;
+  menu.setAttribute("aria-expanded","false");
+  menu.addEventListener("click",()=>{
+    const opened=nav.classList.toggle("open");
+    menu.setAttribute("aria-expanded",String(opened));
+    menu.textContent=opened?"✕":"☰";
+  });
+  nav.querySelectorAll("a").forEach(link=>link.addEventListener("click",()=>{
+    nav.classList.remove("open");
+    menu.setAttribute("aria-expanded","false");
+    menu.textContent="☰";
+  }));
+  window.addEventListener("resize",()=>{
+    if(window.innerWidth>700){
+      nav.classList.remove("open");
+      menu.setAttribute("aria-expanded","false");
+      menu.textContent="☰";
+    }
+  });
+})();
 </script>
 </body>
 </html>
