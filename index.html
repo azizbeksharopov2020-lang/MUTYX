@@ -457,6 +457,36 @@ button,a,select,input{touch-action:manipulation}
   .hero-stats .stat-item{justify-content:flex-start}
   .actions{grid-template-columns:1fr}
 }
+/* HOTFIX: compact fixed bottom navigation on phones */
+@media(max-width:700px){
+  nav.yn-home-bottom-nav{
+    position:fixed!important;
+    top:auto!important;left:10px!important;right:10px!important;
+    bottom:calc(8px + env(safe-area-inset-bottom))!important;
+    width:auto!important;height:68px!important;min-height:68px!important;
+    max-height:68px!important;box-sizing:border-box!important;
+    display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
+    align-items:center!important;align-content:center!important;justify-content:stretch!important;
+    padding:5px 6px!important;margin:0!important;gap:3px!important;
+    overflow:hidden!important;transform:none!important;
+    background:#081c35!important;border:1px solid #ffffff25!important;
+    border-radius:17px!important;z-index:1000!important;
+  }
+  nav.yn-home-bottom-nav a{
+    position:static!important;display:flex!important;flex-direction:column!important;
+    align-items:center!important;justify-content:center!important;
+    width:auto!important;height:54px!important;min-height:54px!important;
+    max-height:54px!important;margin:0!important;padding:3px 1px!important;
+    background:transparent!important;color:#dcecff!important;
+    font-size:10px!important;line-height:1.15!important;
+    white-space:normal!important;text-align:center!important;
+  }
+  nav.yn-home-bottom-nav a:first-child{background:transparent!important;color:#dcecff!important}
+  nav.yn-home-bottom-nav a span{display:block!important;font-size:19px!important;line-height:21px!important}
+  body{padding-bottom:92px!important}
+}
+@media(min-width:701px){nav.yn-home-bottom-nav{display:none!important}}
+
 </style>
 </head>
 <body>
