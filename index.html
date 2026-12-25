@@ -488,6 +488,26 @@ button,a,select,input{touch-action:manipulation}
 @media(min-width:701px){nav.yn-home-bottom-nav{display:none!important}}
 
 </style>
+
+<style id="yn-mobile-navigation-final">
+@media(max-width:700px){
+  nav.yn-home-bottom-nav{display:none!important}
+  header{height:auto!important;min-height:66px!important}
+  header .nav{width:92%!important;min-width:0!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:7px!important;flex-wrap:nowrap!important}
+  #nav{display:none;position:absolute!important;top:66px!important;left:4%!important;right:4%!important;width:auto!important;z-index:10001!important;background:#fff!important;padding:9px!important;border:1px solid #e3edf7!important;border-radius:14px!important;box-shadow:0 14px 30px #10274625!important;flex-direction:column!important;align-items:stretch!important;gap:3px!important}
+  #nav.open{display:flex!important}
+  #nav a{display:block!important;padding:12px 13px!important;font-size:14px!important}
+  #menu{display:block!important;flex:0 0 42px!important;width:42px!important;height:42px!important}
+  .brand{font-size:18px!important;min-width:0!important}
+  .brand small{font-size:9px!important}
+  .language-switch{max-width:62px!important}
+  header .nav>div:last-child{gap:5px!important;flex:0 0 auto!important}
+  header .nav>div:last-child .outline{display:none!important}
+  header .nav>div:last-child .primary{font-size:10px!important;padding:9px 8px!important;white-space:nowrap!important}
+}
+@media(min-width:701px){nav.yn-home-bottom-nav{display:none!important}}
+</style>
+
 </head>
 <body>
 <header><div class="wrap nav">
@@ -524,12 +544,7 @@ button,a,select,input{touch-action:manipulation}
 </section>
 </main>
 
-<nav class="yn-home-bottom-nav" aria-label="YUKNOVA ilova menyusi">
-<a href="#top"><span>⌂</span>Bosh sahifa</a>
-<a href="pages/owner.html"><span>📦</span>Yuk joylash</a>
-<a href="pages/driver.html"><span>🚚</span>Yuk topish</a>
-<a href="pages/login.html"><span>👤</span>Kabinet</a>
-</nav>
+
 <footer><div class="wrap"><div class="foot"><a class="brand" href="#top" style="color:white">🚚 YUK<span>NOVA</span></a><div class="footlinks"><a href="#top">Bosh sahifa</a><a href="#services">Xizmatlar</a><a href="#about">Biz haqimizda</a><a href="pages/login.html">Kirish</a><a href="pages/register.html">Ro‘yxatdan o‘tish</a></div></div><div class="copyright">© 2026 YUKNOVA. Barcha huquqlar himoyalangan.</div></div></footer>
 <script>
 const menu=document.getElementById('menu'),nav=document.getElementById('nav');
@@ -564,36 +579,7 @@ window.addEventListener("appinstalled", () => {
 });
 </script>
 
-<nav class="yn-home-bottom-nav" aria-label="Telefon menyusi">
-  <a href="#top"><span>🏠</span>Bosh sahifa</a>
-  <a href="pages/driver.html"><span>🔎</span>Yuk qidirish</a>
-  <a href="pages/owner.html"><span>📦</span>Yuk joylash</a>
-  <a href="pages/profile.html"><span>👤</span>Profil</a>
-</nav>
-<script id="ynMobileNavFix">
-(() => {
-  const menu=document.getElementById("menu");
-  const nav=document.getElementById("nav");
-  if(!menu||!nav)return;
-  menu.setAttribute("aria-expanded","false");
-  menu.addEventListener("click",()=>{
-    const opened=nav.classList.toggle("open");
-    menu.setAttribute("aria-expanded",String(opened));
-    menu.textContent=opened?"✕":"☰";
-  });
-  nav.querySelectorAll("a").forEach(link=>link.addEventListener("click",()=>{
-    nav.classList.remove("open");
-    menu.setAttribute("aria-expanded","false");
-    menu.textContent="☰";
-  }));
-  window.addEventListener("resize",()=>{
-    if(window.innerWidth>700){
-      nav.classList.remove("open");
-      menu.setAttribute("aria-expanded","false");
-      menu.textContent="☰";
-    }
-  });
-})();
-</script>
+
+
 </body>
 </html>
