@@ -736,7 +736,8 @@ def redeem_admin_invite(
     invite.active = False
     invite.used_by = user.id
     invite.used_at = utcnow()
-    permissions = ",".join(sorted(ALLOWED_ADMIN_PERMISSIONS))
+    granted = ALLOWED_ADMIN_PERMISSIONS - {"finance.read"}  # moliya faqat Super Admin uchun
+    permissions = ",".join(sorted(granted))
     if existing is None:
         existing = AdminAccess(user_id=user.id, role="admin", permissions=permissions, active=True, created_by=invite.created_by)
         db.add(existing)
@@ -747,7 +748,7 @@ def redeem_admin_invite(
         existing.created_by = invite.created_by
     db.add(AdminAudit(actor_id=invite.created_by, action="admin_invite_used", target_user_id=user.id, details=f"Taklif #{invite.id}"))
     db.commit()
-    return {"success": True, "role": "admin", "permissions": sorted(ALLOWED_ADMIN_PERMISSIONS)}
+    return {"success": True, "role": "admin", "permissions": sorted(granted)}
 
 
 @app.get("/admin/managed-admins")
@@ -1432,8 +1433,8 @@ def create_load(data: LoadIn, user: User = Depends(current_user), db: Session = 
         transport = "Fura / Tirkama"
     if transport not in TRANSPORTS:
         raise HTTPException(status_code=400, detail="Transport turi noto'g'ri")
-    if data.price < 0:
-        raise HTTPException(status_code=400, detail="Narx manfiy bo'lmasin")
+    if not 0 <= data.price <= 2_000_000_000:
+        raise HTTPException(status_code=400, detail="Narx 0 dan 2 000 000 000 so'mgacha bo'lsin")
     coords = (data.pickup_lat, data.pickup_lng, data.dropoff_lat, data.dropoff_lng)
     if any(v is None for v in coords):
         raise HTTPException(status_code=400, detail="Yuk olish va yetkazish joylarini xaritada belgilang")
@@ -1749,7 +1750,7 @@ def vote_admin_proposal(proposal_id: int, data: AdminVoteIn, user: User = Depend
         p.status = "rejected"
     else:
         count = db.scalar(select(func.count()).select_from(AdminProposalVote).where(AdminProposalVote.proposal_id == p.id, AdminProposalVote.decision == "approve")) or 0
-        if count + 1 >= 2:
+        if count + 1 >= 1:  # autoflush=False: joriy ovoz +1; taklifchi ovoz bermaydi
             p.status = "approved"
             # Ikki tomonlama nazorat: taklif egasi + boshqa admin tasdiqlagach amal bajariladi.
             if p.action_type == "permanent_block":
@@ -1818,7 +1819,7 @@ class FinanceEntryIn(BaseModel):
 
 class UserBlockIn(BaseModel):
     reason: str = Field(min_length=3, max_length=500)
-    hours: Optional[int] = Field(default=24, ge=1, le=8760)
+    hours: int = Field(default=24, ge=1, le=8760)
 
 class SupportThreadIn(BaseModel):
     subject: str = Field(default="Yordam so'rovi", min_length=3, max_length=120)
@@ -1834,7 +1835,7 @@ def finance_public(x):
 
 @app.get("/admin/finance")
 def admin_finance(user: User = Depends(current_user), db: Session = Depends(get_db)):
-    require_admin(user, db)
+    require_admin(user, db, "finance.read")
     rows = list(db.scalars(select(FinanceEntry).order_by(FinanceEntry.id.desc()).limit(500)))
     totals = {k: sum(x.amount for x in rows if x.entry_type == k) for k in ("income", "expense", "commission", "fine", "refund")}
     totals["net"] = totals["income"] + totals["commission"] + totals["fine"] - totals["expense"] - totals["refund"]
@@ -1859,7 +1860,7 @@ def create_finance_entry(data: FinanceEntryIn, user: User = Depends(current_user
 
 @app.get("/admin/blocks")
 def admin_blocks(user: User = Depends(current_user), db: Session = Depends(get_db)):
-    require_admin(user, db)
+    require_admin(user, db, "users.manage")
     rows = list(db.scalars(select(UserBlock).where(UserBlock.active.is_(True)).order_by(UserBlock.id.desc())))
     return [{"id":x.id,"user_id":x.user_id,"reason":x.reason,
              "expires_at":x.expires_at.isoformat() if x.expires_at else None,
@@ -1867,24 +1868,24 @@ def admin_blocks(user: User = Depends(current_user), db: Session = Depends(get_d
 
 @app.post("/admin/users/{target_user_id}/block")
 def admin_block_user(target_user_id: int, data: UserBlockIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    require_admin(user, db)
+    require_admin(user, db, "users.manage")
     target = db.get(User, target_user_id)
     if target is None: raise HTTPException(status_code=404, detail="Foydalanuvchi topilmadi")
     if target.id == user.id: raise HTTPException(status_code=400, detail="O'zingizni bloklay olmaysiz")
     target_admin = admin_access(target, db)
-    if target_admin and target_admin.role == "superadmin":
-        raise HTTPException(status_code=403, detail="Super Adminni bloklash mumkin emas")
-    expires = utcnow() + timedelta(hours=data.hours) if data.hours else None
+    if target_admin and (target_admin.role == "superadmin" or admin_access(user, db).role != "superadmin"):
+        raise HTTPException(status_code=403, detail="Adminni faqat Super Admin bloklaydi, Super Adminni bloklab bo'lmaydi")
+    expires = utcnow() + timedelta(hours=data.hours)
     row = UserBlock(user_id=target.id, blocked_by=user.id, reason=data.reason, expires_at=expires)
     db.add(row)
     db.add(AdminAudit(actor_id=user.id, action="user_blocked", target_user_id=target.id,
                       details=f"hours={data.hours}; reason={data.reason[:200]}"))
     db.commit()
-    return {"success": True, "block_id": row.id, "expires_at": expires.isoformat() if expires else None}
+    return {"success": True, "block_id": row.id, "expires_at": expires.isoformat()}
 
 @app.delete("/admin/blocks/{block_id}")
 def admin_unblock_user(block_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    require_admin(user, db)
+    require_admin(user, db, "users.manage")
     row = db.get(UserBlock, block_id)
     if row is None or not row.active: raise HTTPException(status_code=404, detail="Faol blok topilmadi")
     row.active = False
@@ -1943,7 +1944,7 @@ def close_support_thread(thread_id: int, user: User = Depends(current_user), db:
     return {"success":True}
 
 
-// -------------------- YUKNOVA: alohida 100 ta sinov moliyaviy yozuvi --------------------
+# -------------------- YUKNOVA: alohida 100 ta sinov moliyaviy yozuvi --------------------
 class TestFinanceEntry(Base):
     __tablename__ = "mutx_test_finance_entries"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -1957,7 +1958,7 @@ Base.metadata.create_all(engine)
 
 @app.get("/admin/finance/test")
 def get_test_finance(user: User = Depends(current_user), db: Session = Depends(get_db)):
-    require_admin(user, db)
+    require_admin(user, db, "finance.read")
     rows = list(db.scalars(select(TestFinanceEntry).order_by(TestFinanceEntry.id.asc()).limit(200)))
     totals = {k: sum(x.amount for x in rows if x.entry_type == k)
               for k in ("income", "expense", "commission", "fine", "refund")}
