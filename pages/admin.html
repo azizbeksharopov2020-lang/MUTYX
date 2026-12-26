@@ -110,11 +110,9 @@ input{min-height:43px;padding:11px 13px!important;border-radius:11px!important;b
 <style id="adminCodeGateStyle">
 html,body{min-height:100%;background:#071a33!important}
 #adminCodeGate{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:22px;background:radial-gradient(circle at 50% 0%,#174c7e 0,#071a33 58%,#04101f 100%);color:#fff}
-#adminCodeGate .gate-card{width:min(100%,420px);padding:30px 24px;border:1px solid #7fcaff55;border-radius:22px;background:linear-gradient(145deg,#102d4f,#081b33);box-shadow:0 25px 80px #0009;text-align:center}
-#adminCodeGate .gate-logo{font-size:26px;font-weight:950;letter-spacing:1px;color:#fff;margin-bottom:8px}
-#adminCodeGate p{color:#c3d9ee;font-size:14px;margin:8px 0 20px}
-#adminCodeGate input{width:100%;height:54px;padding:12px 15px;background:#fff!important;color:#10243d!important;border:1px solid #75bfff!important;border-radius:12px!important;font-size:17px;letter-spacing:2px;text-align:center}
-#adminCodeGate button{width:100%;height:50px;margin:14px 0 0}
+#adminCodeGate .gate-card{width:min(100%,340px);padding:18px;border:0;border-radius:0;background:transparent;box-shadow:none;text-align:center}
+#adminCodeGate input{box-sizing:border-box;width:100%;height:54px;padding:12px 15px;background:#fff!important;color:#10243d!important;border:1px solid #75bfff!important;border-radius:10px!important;font-size:16px;letter-spacing:2px;text-align:center}
+#adminCodeGate button{width:100%;height:48px;margin:10px 0 0}
 #adminCodeGate .gate-error{min-height:22px;color:#ffb4b4;font-size:13px;margin-top:10px}
 body.admin-gate-locked>header,body.admin-gate-locked>main{visibility:hidden!important}
 </style>
@@ -122,12 +120,9 @@ body.admin-gate-locked>header,body.admin-gate-locked>main{visibility:hidden!impo
 <body class="admin-gate-locked">
 <div id="adminCodeGate" role="dialog" aria-modal="true" aria-labelledby="adminGateTitle">
  <div class="gate-card">
-  <div class="gate-logo">🚚 YUKNOVA</div>
-  <h2 id="adminGateTitle">Admin paneliga kirish</h2>
-  <p>Davom etish uchun 32 belgili maxsus Admin kodini kiriting.</p>
   <form id="adminGateForm">
-   <input id="adminGateInput" type="password" minlength="32" maxlength="32" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="32 belgili maxfiy kod" required>
-   <button id="adminGateSubmit" type="submit">Tasdiqlash va kirish</button>
+   <input id="adminGateInput" type="password" minlength="32" maxlength="32" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Admin kodi" aria-label="Admin kodi" required>
+   <button id="adminGateSubmit" type="submit">Kirish</button>
   </form>
   <div class="gate-error" id="adminGateError"></div>
  </div>
