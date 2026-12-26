@@ -24,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 from typing import List, Optional
 
 import jwt
-from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.httpsredirect import HTTPSRedirectMiddleware
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -410,10 +410,18 @@ def admin_access(user: User, db: Session) -> Optional[AdminAccess]:
     )
 
 
-def require_admin(user: User, db: Session, permission: Optional[str] = None) -> AdminAccess:
-    # Admin paneli kodi har bir so‘rovda server tomonda tekshiriladi.
-    if not ADMIN_PANEL_CODE_OK.get():
-        raise HTTPException(status_code=403, detail="Admin panel kodi noto‘g‘ri yoki kiritilmagan. Qayta urinib ko‘ring.")
+def require_admin(user: User, db: Session, request: Request, permission: Optional[str] = None) -> AdminAccess:
+    # Kod faqat aynan shu so'rov sarlavhasidan tekshiriladi.
+    configured_code = os.getenv("ADMIN_PANEL_CODE", "")
+    supplied_code = request.headers.get("X-Admin-Panel-Code", "")
+    code_ok = (
+        len(configured_code) == 32
+        and len(supplied_code) == 32
+        and hmac.compare_digest(supplied_code, configured_code)
+        and getattr(request.state, "admin_panel_code_ok", False)
+    )
+    if not code_ok:
+        raise HTTPException(status_code=403, detail="Admin panel kodi noto‘g‘ri yoki kiritilmagan.")
     access = admin_access(user, db)
     if access is None or access.role != "superadmin":
         raise HTTPException(status_code=403, detail="YUKNOVA boshqaruv paneliga faqat yagona Super Admin kira oladi")
@@ -487,14 +495,15 @@ if os.getenv("RENDER"):
 
 @app.middleware("http")
 async def security_headers(request, call_next):
-    configured_admin_code = os.getenv("ADMIN_PANEL_CODE", "").strip()
+    configured_admin_code = os.getenv("ADMIN_PANEL_CODE", "")
     supplied_admin_code = request.headers.get("X-Admin-Panel-Code", "")
-    code_ok = bool(configured_admin_code) and hmac.compare_digest(supplied_admin_code, configured_admin_code)
-    code_token = ADMIN_PANEL_CODE_OK.set(code_ok)
-    try:
-        response = await call_next(request)
-    finally:
-        ADMIN_PANEL_CODE_OK.reset(code_token)
+    # Har bir HTTP so'rov uchun alohida server-side tekshiruv natijasi.
+    request.state.admin_panel_code_ok = (
+        len(configured_admin_code) == 32
+        and len(supplied_admin_code) == 32
+        and hmac.compare_digest(supplied_admin_code, configured_admin_code)
+    )
+    response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
@@ -514,8 +523,8 @@ app.add_middleware(
 
 
 @app.get("/admin/me")
-def admin_me(user: User = Depends(current_user), db: Session = Depends(get_db)):
-    access = require_admin(user, db)
+def admin_me(request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    access = require_admin(user, db, request)
     return {
         "role": access.role,
         "permissions": (["*"] if access.role == "superadmin" else [p for p in access.permissions.split(",") if p]),
@@ -523,8 +532,8 @@ def admin_me(user: User = Depends(current_user), db: Session = Depends(get_db)):
     }
 
 @app.get("/admin/overview")
-def admin_overview(user: User = Depends(current_user), db: Session = Depends(get_db)):
-    require_admin(user, db)
+def admin_overview(request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    require_admin(user, db, request)
     return {
         "users_total": db.scalar(select(func.count()).select_from(User)) or 0,
         "loads_total": db.scalar(select(func.count()).select_from(Load)) or 0,
@@ -535,8 +544,8 @@ def admin_overview(user: User = Depends(current_user), db: Session = Depends(get
 
 
 @app.get("/admin/loads")
-def admin_loads(user: User = Depends(current_user), db: Session = Depends(get_db)):
-    require_admin(user, db, "loads.read")
+def admin_loads(request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    require_admin(user, db, request, "loads.read")
     rows = db.scalars(select(Load).order_by(Load.id.desc()).limit(200))
     result = []
     for item in rows:
@@ -590,12 +599,12 @@ def setup_admin(
 
 
 @app.get("/admin/users")
-def admin_users(
+def admin_users(request: Request, 
     q: Optional[str] = None,
     user: User = Depends(current_user),
     db: Session = Depends(get_db),
 ):
-    access = require_admin(user, db, "users.read")
+    access = require_admin(user, db, request, "users.read")
     stmt = select(User)
     if q and q.strip():
         term = "%" + q.strip().lower() + "%"
@@ -645,11 +654,11 @@ def create_admin_invite(
     raise HTTPException(status_code=403, detail="YUKNOVA’da boshqa admin tayinlash o‘chirilgan. Faqat bitta Super Admin mavjud.")
 
 @app.get("/admin/invites")
-def list_admin_invites(
+def list_admin_invites(request: Request, 
     user: User = Depends(current_user),
     db: Session = Depends(get_db),
 ):
-    access = require_admin(user, db)
+    access = require_admin(user, db, request)
     if access.role != "superadmin":
         raise HTTPException(status_code=403, detail="Faqat asosiy Admin kodlarni boshqaradi")
     rows = db.scalars(select(AdminInvite).order_by(AdminInvite.id.desc()).limit(100))
@@ -663,12 +672,12 @@ def list_admin_invites(
 
 
 @app.delete("/admin/invites/{invite_id}")
-def revoke_admin_invite(
+def revoke_admin_invite(request: Request, 
     invite_id: int,
     user: User = Depends(current_user),
     db: Session = Depends(get_db),
 ):
-    access = require_admin(user, db)
+    access = require_admin(user, db, request)
     if access.role != "superadmin":
         raise HTTPException(status_code=403, detail="Faqat asosiy Admin kodni bekor qiladi")
     invite = db.get(AdminInvite, invite_id)
@@ -689,8 +698,8 @@ def redeem_admin_invite(
     raise HTTPException(status_code=403, detail="YUKNOVA’da admin taklif kodlari o‘chirilgan. Faqat yagona Super Admin boshqaradi.")
 
 @app.get("/admin/managed-admins")
-def managed_admins(user: User = Depends(current_user), db: Session = Depends(get_db)):
-    access = require_admin(user, db)
+def managed_admins(request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    access = require_admin(user, db, request)
     if access.role != "superadmin":
         raise HTTPException(status_code=403, detail="Faqat asosiy Admin boshqaradi")
     rows = db.scalars(select(AdminAccess).where(AdminAccess.active.is_(True), AdminAccess.role == "admin").order_by(AdminAccess.id.desc()))
@@ -703,8 +712,8 @@ def managed_admins(user: User = Depends(current_user), db: Session = Depends(get
 
 
 @app.delete("/admin/managed-admins/{target_user_id}")
-def revoke_managed_admin(target_user_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    access = require_admin(user, db)
+def revoke_managed_admin(request: Request, target_user_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    access = require_admin(user, db, request)
     if access.role != "superadmin":
         raise HTTPException(status_code=403, detail="Faqat asosiy Admin vakolatni bekor qiladi")
     target_access = db.scalar(select(AdminAccess).where(AdminAccess.user_id == target_user_id, AdminAccess.role == "admin"))
@@ -756,11 +765,11 @@ def create_complaint(
 
 
 @app.get("/admin/complaints")
-def admin_complaints(
+def admin_complaints(request: Request, 
     user: User = Depends(current_user),
     db: Session = Depends(get_db),
 ):
-    require_admin(user, db, "complaints.manage")
+    require_admin(user, db, request, "complaints.manage")
     rows = db.scalars(select(Complaint).order_by(Complaint.id.desc()).limit(200))
     return [{
         "id": c.id, "load_id": c.load_id, "reporter_id": c.reporter_id,
@@ -772,13 +781,13 @@ def admin_complaints(
 
 
 @app.post("/admin/complaints/{complaint_id}/decision")
-def decide_complaint(
+def decide_complaint(request: Request, 
     complaint_id: int,
     data: ComplaintDecisionIn,
     user: User = Depends(current_user),
     db: Session = Depends(get_db),
 ):
-    require_admin(user, db, "complaints.manage")
+    require_admin(user, db, request, "complaints.manage")
     complaint = db.get(Complaint, complaint_id)
     if complaint is None:
         raise HTTPException(status_code=404, detail="Shikoyat topilmadi")
@@ -1648,8 +1657,8 @@ class AdminVoteIn(BaseModel):
     decision: str
 
 @app.post("/admin/proposals")
-def create_admin_proposal(data: AdminProposalIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    require_admin(user, db)
+def create_admin_proposal(request: Request, data: AdminProposalIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    require_admin(user, db, request)
     if data.action_type not in {"fine", "refund", "permanent_block", "expense"}:
         raise HTTPException(status_code=400, detail="Amal turi noto'g'ri")
     if data.action_type in {"fine", "refund", "expense"} and data.amount < 1:
@@ -1661,8 +1670,8 @@ def create_admin_proposal(data: AdminProposalIn, user: User = Depends(current_us
     return {"success": True, "proposal_id": p.id, "status": p.status}
 
 @app.get("/admin/proposals")
-def get_admin_proposals(user: User = Depends(current_user), db: Session = Depends(get_db)):
-    require_admin(user, db)
+def get_admin_proposals(request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    require_admin(user, db, request)
     rows = db.scalars(select(AdminProposal).order_by(AdminProposal.id.desc()).limit(200))
     result = []
     for p in rows:
@@ -1671,8 +1680,8 @@ def get_admin_proposals(user: User = Depends(current_user), db: Session = Depend
     return result
 
 @app.post("/admin/proposals/{proposal_id}/vote")
-def vote_admin_proposal(proposal_id: int, data: AdminVoteIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    require_admin(user, db)
+def vote_admin_proposal(request: Request, proposal_id: int, data: AdminVoteIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    require_admin(user, db, request)
     if data.decision not in {"approve", "reject"}:
         raise HTTPException(status_code=400, detail="Ovoz noto'g'ri")
     p = db.get(AdminProposal, proposal_id)
@@ -1771,16 +1780,16 @@ def finance_public(x):
             "created_at": x.created_at.isoformat() if x.created_at else None}
 
 @app.get("/admin/finance")
-def admin_finance(user: User = Depends(current_user), db: Session = Depends(get_db)):
-    require_admin(user, db, "finance.read")
+def admin_finance(request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    require_admin(user, db, request, "finance.read")
     rows = list(db.scalars(select(FinanceEntry).order_by(FinanceEntry.id.desc()).limit(500)))
     totals = {k: sum(x.amount for x in rows if x.entry_type == k) for k in ("income", "expense", "commission", "fine", "refund")}
     totals["net"] = totals["income"] + totals["commission"] + totals["fine"] - totals["expense"] - totals["refund"]
     return {"totals": totals, "entries": [finance_public(x) for x in rows]}
 
 @app.post("/admin/finance")
-def create_finance_entry(data: FinanceEntryIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    access = require_admin(user, db)
+def create_finance_entry(request: Request, data: FinanceEntryIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    access = require_admin(user, db, request)
     if access.role != "superadmin":
         raise HTTPException(status_code=403, detail="Moliyaviy yozuvlarni faqat Super Admin o'zgartira oladi")
     if data.entry_type not in {"income", "expense", "commission", "fine", "refund"}:
@@ -1796,16 +1805,16 @@ def create_finance_entry(data: FinanceEntryIn, user: User = Depends(current_user
     return finance_public(row)
 
 @app.get("/admin/blocks")
-def admin_blocks(user: User = Depends(current_user), db: Session = Depends(get_db)):
-    require_admin(user, db, "users.manage")
+def admin_blocks(request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    require_admin(user, db, request, "users.manage")
     rows = list(db.scalars(select(UserBlock).where(UserBlock.active.is_(True)).order_by(UserBlock.id.desc())))
     return [{"id":x.id,"user_id":x.user_id,"reason":x.reason,
              "expires_at":x.expires_at.isoformat() if x.expires_at else None,
              "created_at":x.created_at.isoformat() if x.created_at else None} for x in rows]
 
 @app.post("/admin/users/{target_user_id}/block")
-def admin_block_user(target_user_id: int, data: UserBlockIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    require_admin(user, db, "users.manage")
+def admin_block_user(request: Request, target_user_id: int, data: UserBlockIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    require_admin(user, db, request, "users.manage")
     target = db.get(User, target_user_id)
     if target is None: raise HTTPException(status_code=404, detail="Foydalanuvchi topilmadi")
     if target.id == user.id: raise HTTPException(status_code=400, detail="O'zingizni bloklay olmaysiz")
@@ -1821,8 +1830,8 @@ def admin_block_user(target_user_id: int, data: UserBlockIn, user: User = Depend
     return {"success": True, "block_id": row.id, "expires_at": expires.isoformat()}
 
 @app.delete("/admin/blocks/{block_id}")
-def admin_unblock_user(block_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    require_admin(user, db, "users.manage")
+def admin_unblock_user(request: Request, block_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    require_admin(user, db, request, "users.manage")
     row = db.get(UserBlock, block_id)
     if row is None or not row.active: raise HTTPException(status_code=404, detail="Faol blok topilmadi")
     row.active = False
@@ -1865,15 +1874,15 @@ def send_support_message(thread_id: int, data: SupportMessageIn, user: User = De
     return {"id":row.id,"sender_id":row.sender_id,"body":row.body,"created_at":row.created_at.isoformat()}
 
 @app.get("/admin/support/threads")
-def admin_support_threads(user: User = Depends(current_user), db: Session = Depends(get_db)):
-    require_admin(user, db)
+def admin_support_threads(request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    require_admin(user, db, request)
     rows = list(db.scalars(select(SupportThread).order_by(SupportThread.updated_at.desc()).limit(300)))
     return [{"id":x.id,"user_id":x.user_id,"subject":x.subject,"status":x.status,
              "updated_at":x.updated_at.isoformat()} for x in rows]
 
 @app.post("/admin/support/threads/{thread_id}/close")
-def close_support_thread(thread_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    require_admin(user, db)
+def close_support_thread(request: Request, thread_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    require_admin(user, db, request)
     thread = db.get(SupportThread, thread_id)
     if thread is None: raise HTTPException(status_code=404, detail="Murojaat topilmadi")
     thread.status = "closed"; thread.updated_at = utcnow()
@@ -1894,8 +1903,8 @@ class TestFinanceEntry(Base):
 Base.metadata.create_all(engine)
 
 @app.get("/admin/finance/test")
-def get_test_finance(user: User = Depends(current_user), db: Session = Depends(get_db)):
-    require_admin(user, db, "finance.read")
+def get_test_finance(request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    require_admin(user, db, request, "finance.read")
     rows = list(db.scalars(select(TestFinanceEntry).order_by(TestFinanceEntry.id.asc()).limit(200)))
     totals = {k: sum(x.amount for x in rows if x.entry_type == k)
               for k in ("income", "expense", "commission", "fine", "refund")}
@@ -1907,8 +1916,8 @@ def get_test_finance(user: User = Depends(current_user), db: Session = Depends(g
                          "is_test": True} for x in rows]}
 
 @app.post("/admin/finance/test-seed")
-def seed_test_finance(user: User = Depends(current_user), db: Session = Depends(get_db)):
-    access = require_admin(user, db)
+def seed_test_finance(request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    access = require_admin(user, db, request)
     if access.role != "superadmin":
         raise HTTPException(status_code=403, detail="Sinov yozuvlarini yaratish faqat Super Adminga ruxsat")
     existing = list(db.scalars(select(TestFinanceEntry).order_by(TestFinanceEntry.id.asc())))
