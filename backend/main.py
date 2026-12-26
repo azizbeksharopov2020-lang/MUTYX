@@ -19,6 +19,7 @@ import json
 import threading
 import urllib.request
 import urllib.parse
+from contextvars import ContextVar
 from datetime import datetime, timedelta, timezone
 from typing import List, Optional
 
@@ -69,6 +70,8 @@ if len(SECRET_KEY) < 32:
 TOKEN_DAYS = 1
 JWT_ISSUER = "mutx-api"
 JWT_AUDIENCE = "mutx-users"
+
+ADMIN_PANEL_CODE_OK = ContextVar("ADMIN_PANEL_CODE_OK", default=False)
 
 FEE_PER_TONNA = 10000  # har bir tomon uchun so'm / tonna
 
@@ -408,8 +411,9 @@ def admin_access(user: User, db: Session) -> Optional[AdminAccess]:
 
 
 def require_admin(user: User, db: Session, permission: Optional[str] = None) -> AdminAccess:
-    # YUKNOVA yagona admin siyosati: faqat bitta egasi — superadmin.
-    # Oddiy admin roli yoki eski taklif orqali berilgan huquqlar qabul qilinmaydi.
+    # Admin paneli kodi har bir so‘rovda server tomonda tekshiriladi.
+    if not ADMIN_PANEL_CODE_OK.get():
+        raise HTTPException(status_code=403, detail="Admin panel kodi noto‘g‘ri yoki kiritilmagan. Qayta urinib ko‘ring.")
     access = admin_access(user, db)
     if access is None or access.role != "superadmin":
         raise HTTPException(status_code=403, detail="YUKNOVA boshqaruv paneliga faqat yagona Super Admin kira oladi")
@@ -483,7 +487,14 @@ if os.getenv("RENDER"):
 
 @app.middleware("http")
 async def security_headers(request, call_next):
-    response = await call_next(request)
+    configured_admin_code = os.getenv("ADMIN_PANEL_CODE", "").strip()
+    supplied_admin_code = request.headers.get("X-Admin-Panel-Code", "")
+    code_ok = bool(configured_admin_code) and hmac.compare_digest(supplied_admin_code, configured_admin_code)
+    code_token = ADMIN_PANEL_CODE_OK.set(code_ok)
+    try:
+        response = await call_next(request)
+    finally:
+        ADMIN_PANEL_CODE_OK.reset(code_token)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
@@ -498,7 +509,7 @@ app.add_middleware(
     allow_origins=ALLOWED_ORIGINS,
     # Faqat frontend/API ishlatadigan HTTP metodlari va sarlavhalari.
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type"],
+    allow_headers=["Authorization", "Content-Type", "X-Admin-Panel-Code"],
 )
 
 
