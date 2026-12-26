@@ -16,7 +16,8 @@
 <script>
 const API=window.YUKNOVA_API_URL||"https://api.yuknova.uz";
 const token=localStorage.getItem("mutx_token");
-const adminPanelCode=prompt("YUKNOVA Admin paneli — maxsus kodni kiriting:")||"";
+const adminPanelCode=sessionStorage.getItem("yn_admin_panel_code")||prompt("YUKNOVA Admin paneli — maxsus kodni kiriting:")||"";
+if(adminPanelCode)sessionStorage.setItem("yn_admin_panel_code",adminPanelCode);
 const headers={"Authorization":"Bearer "+token,"Content-Type":"application/json","X-Admin-Panel-Code":adminPanelCode};
 const $=id=>document.getElementById(id);
 async function req(path,opts={}){if(!adminPanelCode)throw Error("Admin kodi kiritilmadi.");const r=await fetch(API+path,{...opts,headers});let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.detail||"Server xatosi: "+r.status);return d}
