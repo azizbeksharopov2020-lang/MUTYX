@@ -26,7 +26,8 @@ button{border:0;background:#1675d1;color:white;padding:10px 14px;border-radius:1
 <script src="config.js"></script><script>
 const API=window.YUKNOVA_API_URL,token=localStorage.getItem("mutx_token"),$=id=>document.getElementById(id);
 let activeThread=null,me=null;
-const adminPanelCode=prompt("YUKNOVA Admin paneli — maxsus kodni kiriting:")||"";
+const adminPanelCode=sessionStorage.getItem("yn_admin_panel_code")||prompt("YUKNOVA Admin paneli — maxsus kodni kiriting:")||"";
+if(adminPanelCode)sessionStorage.setItem("yn_admin_panel_code",adminPanelCode);
 const headers=()=>({"Authorization":"Bearer "+token,"Content-Type":"application/json","X-Admin-Panel-Code":adminPanelCode});
 async function req(path,opt={}){if(!adminPanelCode)throw Error("Admin kodi kiritilmadi.");const r=await fetch(API+path,{...opt,headers:{...headers(),...(opt.headers||{})}});let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.detail||"Server xatosi "+r.status);return d}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
