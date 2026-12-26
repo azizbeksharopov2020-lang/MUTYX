@@ -16,9 +16,10 @@
 <script>
 const API=window.YUKNOVA_API_URL||"https://api.yuknova.uz";
 const token=localStorage.getItem("mutx_token");
-const headers={"Authorization":"Bearer "+token,"Content-Type":"application/json"};
+const adminPanelCode=prompt("YUKNOVA Admin paneli — maxsus kodni kiriting:")||"";
+const headers={"Authorization":"Bearer "+token,"Content-Type":"application/json","X-Admin-Panel-Code":adminPanelCode};
 const $=id=>document.getElementById(id);
-async function req(path,opts={}){const r=await fetch(API+path,{...opts,headers});let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.detail||"Server xatosi: "+r.status);return d}
+async function req(path,opts={}){if(!adminPanelCode)throw Error("Admin kodi kiritilmadi.");const r=await fetch(API+path,{...opts,headers});let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.detail||"Server xatosi: "+r.status);return d}
 function esc(v){return String(v??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 async function load(){try{const rows=await req("/admin/proposals");$("list").innerHTML=rows.map(p=>'<div class="item"><b>#'+p.id+' · '+esc(p.type)+'</b><br>'+esc(p.reason)+'<br><span class="muted">Taklifchi: '+p.proposer_id+' · Mustaqil admin ovozlari: '+p.approvals+' · Holat: '+esc(p.status)+'</span>'+(p.status==="pending"?'<br><button onclick="vote('+p.id+',\'approve\')">Roziman</button><button onclick="vote('+p.id+',\'reject\')">Rad etaman</button>':'')+'</div>').join("")||"Hozircha qaror yo‘q."}catch(e){$("list").textContent=e.message}}
 window.vote=async(id,decision)=>{try{await req("/admin/proposals/"+id+"/vote",{method:"POST",body:JSON.stringify({decision})});await load()}catch(e){alert(e.message)}};
