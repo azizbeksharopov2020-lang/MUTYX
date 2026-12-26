@@ -125,7 +125,8 @@ input{min-height:43px;padding:11px 13px!important;border-radius:11px!important;b
 <script>
 const API=window.YUKNOVA_API_URL;
 const token=localStorage.getItem("mutx_token");
-const H={"Authorization":"Bearer "+token,"Content-Type":"application/json"};
+const adminPanelCode=prompt("YUKNOVA Admin paneli — maxsus kodni kiriting:")||"";
+const H={"Authorization":"Bearer "+token,"Content-Type":"application/json","X-Admin-Panel-Code":adminPanelCode};
 const $=id=>document.getElementById(id);
 async function req(path,opt={}){
  const r=await fetch(API+path,{...opt,headers:{...H,...(opt.headers||{})}});
@@ -174,6 +175,7 @@ async function loadComplaints(){
 }
 async function init(){
  if(!token){location.href="login.html";return;}
+ if(!adminPanelCode){$("status").textContent="Maxsus kod kiritilmadi. Admin panel ochilmadi.";return;}
  $("status").textContent="Admin vakolati tekshirilmoqda...";
  try{
   const a=await req("/admin/me");
