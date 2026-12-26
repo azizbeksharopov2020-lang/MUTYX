@@ -517,7 +517,11 @@ def admin_me(user: User = Depends(current_user), db: Session = Depends(get_db)):
 @app.get("/admin/overview")
 def admin_overview(user: User = Depends(current_user), db: Session = Depends(get_db)):
     require_admin(user, db)
+    expire_pending_loads(db)
+    day_start = datetime.now(timezone(timedelta(hours=5))).replace(hour=0, minute=0, second=0, microsecond=0).astimezone(timezone.utc)
     return {
+        "users_today": db.scalar(select(func.count()).select_from(User).where(User.created_at >= day_start)) or 0,
+        "loads_pending": db.scalar(select(func.count()).select_from(Load).where(Load.status == "pending")) or 0,
         "users_total": db.scalar(select(func.count()).select_from(User)) or 0,
         "loads_total": db.scalar(select(func.count()).select_from(Load)) or 0,
         "loads_new": db.scalar(select(func.count()).select_from(Load).where(Load.status == "new")) or 0,
@@ -529,6 +533,7 @@ def admin_overview(user: User = Depends(current_user), db: Session = Depends(get
 @app.get("/admin/loads")
 def admin_loads(user: User = Depends(current_user), db: Session = Depends(get_db)):
     require_admin(user, db, "loads.read")
+    expire_pending_loads(db)
     rows = db.scalars(select(Load).order_by(Load.id.desc()).limit(200))
     result = []
     for item in rows:
@@ -538,6 +543,8 @@ def admin_loads(user: User = Depends(current_user), db: Session = Depends(get_db
             "id": item.id, "cargo": item.cargo, "tonna": item.tonna,
             "from_city": item.from_city, "to_city": item.to_city,
             "transport": item.transport, "price": item.price, "status": item.status,
+            "owner_id": item.owner_id, "driver_id": item.driver_id, "note": item.note,
+            "accepted_at": item.accepted_at.isoformat() if item.accepted_at else None,
             "owner": owner.full_name if owner else "Noma'lum",
             "driver": driver.full_name if driver else None,
             "created_at": item.created_at.isoformat() if item.created_at else None,
@@ -592,7 +599,11 @@ def admin_users(
     if q and q.strip():
         term = "%" + q.strip().lower() + "%"
         stmt = stmt.where(or_(func.lower(User.full_name).like(term), User.phone.like("%" + q.strip() + "%"), User.id == (int(q) if q.isdigit() else -1)))
-    users = db.scalars(stmt.order_by(User.id.desc()).limit(200))
+    users = list(db.scalars(stmt.order_by(User.id.desc()).limit(200)))
+    ratings = {uid: (round(float(avg), 1), count) for uid, avg, count in db.execute(
+        select(Rating.rated_id, func.avg(Rating.score), func.count(Rating.id)).group_by(Rating.rated_id))}
+    blocked = set(db.scalars(select(UserBlock.user_id).where(
+        UserBlock.active.is_(True), or_(UserBlock.expires_at.is_(None), UserBlock.expires_at > utcnow()))))
     return [
         {
             "id": item.id,
@@ -600,6 +611,9 @@ def admin_users(
             "phone": item.phone if access.role == "superadmin" else item.phone[:4] + "****" + item.phone[-2:],
             "roles": role_list(item),
             "verified": item.verified,
+            "rating": ratings.get(item.id, (None, 0))[0],
+            "rating_count": ratings.get(item.id, (None, 0))[1],
+            "blocked": item.id in blocked,
             "created_at": item.created_at.isoformat() if item.created_at else None,
             "admin_role": (
                 admin_access(item, db).role if admin_access(item, db) else None
@@ -1931,8 +1945,27 @@ def send_support_message(thread_id: int, data: SupportMessageIn, user: User = De
 def admin_support_threads(user: User = Depends(current_user), db: Session = Depends(get_db)):
     require_admin(user, db)
     rows = list(db.scalars(select(SupportThread).order_by(SupportThread.updated_at.desc()).limit(300)))
-    return [{"id":x.id,"user_id":x.user_id,"subject":x.subject,"status":x.status,
-             "updated_at":x.updated_at.isoformat()} for x in rows]
+    result = []
+    for x in rows:
+        owner = db.get(User, x.user_id)
+        last = db.scalar(select(SupportMessage).where(SupportMessage.thread_id == x.id).order_by(SupportMessage.id.desc()).limit(1))
+        result.append({"id": x.id, "user_id": x.user_id, "user_name": owner.full_name if owner else "Noma'lum",
+                       "subject": x.subject, "status": x.status, "updated_at": x.updated_at.isoformat(),
+                       "needs_reply": bool(x.status == "open" and last and last.sender_id == x.user_id)})
+    return result
+
+@app.get("/admin/audit")
+def admin_audit(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    if require_admin(user, db).role != "superadmin":
+        raise HTTPException(status_code=403, detail="Jurnal faqat Super Admin uchun")
+    rows = db.scalars(select(AdminAudit).order_by(AdminAudit.id.desc()).limit(100))
+    result = []
+    for x in rows:
+        actor = db.get(User, x.actor_id)
+        result.append({"id": x.id, "actor": actor.full_name if actor else "Noma'lum", "action": x.action,
+                       "target_user_id": x.target_user_id, "details": x.details,
+                       "created_at": x.created_at.isoformat() if x.created_at else None})
+    return result
 
 @app.post("/admin/support/threads/{thread_id}/close")
 def close_support_thread(thread_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
