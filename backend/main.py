@@ -563,14 +563,14 @@ def setup_admin(
     db: Session = Depends(get_db),
 ):
     # Birinchi oddiy admin faqat server Environment'dagi maxfiy kalit
-    # va ADMIN_PHONE bilan mos akkauntga beriladi. Ochiq ro'yxatdan o'tish yo'q.
+    # va ADMIN_EMAIL (Gmail) bilan mos akkauntga beriladi. Ochiq ro'yxatdan o'tish yo'q.
     expected_key = os.getenv("ADMIN_SETUP_KEY", "").strip()
-    expected_phone = os.getenv("ADMIN_PHONE", "").strip()
-    if not expected_key or not expected_phone:
-        raise HTTPException(status_code=503, detail="Admin sozlamalari serverda hali kiritilmagan")
+    expected_email = os.getenv("ADMIN_EMAIL", "").strip().lower()
+    if not expected_key or not expected_email:
+        raise HTTPException(status_code=503, detail="Render Environment'da ADMIN_EMAIL va ADMIN_SETUP_KEY kiritilmagan")
     if not hmac.compare_digest(data.setup_key, expected_key):
         raise HTTPException(status_code=403, detail="Sozlash kaliti noto'g'ri")
-    if user.phone != expected_phone:
+    if (user.email or "").strip().lower() != expected_email:
         raise HTTPException(status_code=403, detail="Bu akkaunt admin uchun belgilangan emas")
     if db.scalar(select(AdminAccess).where(AdminAccess.active.is_(True))):
         raise HTTPException(status_code=409, detail="Admin allaqachon sozlangan")
@@ -630,7 +630,6 @@ ALLOWED_ADMIN_PERMISSIONS = {
 
 
 class AdminInviteCreateIn(BaseModel):
-    phone: str = Field(min_length=13, max_length=13)
     email: str = Field(min_length=6, max_length=254)
 
 
@@ -651,25 +650,15 @@ def create_admin_invite(
     access = require_admin(user, db)
     if access.role != "superadmin":
         raise HTTPException(status_code=403, detail="Admin kodini faqat asosiy Admin yaratadi")
-    phone = data.phone.strip()
     email = data.email.strip().lower()
-    if not PHONE_RE.fullmatch(phone):
-        raise HTTPException(status_code=422, detail="Telefon +998XXXXXXXXX formatida bo‘lishi kerak")
-    if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email):
-        raise HTTPException(status_code=422, detail="Gmail manzili noto‘g‘ri")
-    if not email.endswith("@gmail.com"):
-        raise HTTPException(status_code=422, detail="Faqat Gmail manzilini kiriting")
-    existing_user = db.scalar(select(User).where(or_(User.phone == phone, func.lower(User.email) == email)))
-    if existing_user:
-        if existing_user.phone != phone or (existing_user.email or "").lower() != email:
-            raise HTTPException(status_code=409, detail="Bu telefon yoki Gmail boshqa akkauntga biriktirilgan")
-        existing_access = admin_access(existing_user, db)
-        if existing_access and existing_access.active:
-            raise HTTPException(status_code=409, detail="Bu foydalanuvchi allaqachon Admin")
+    if not re.fullmatch(r"[^\s@]+@gmail\.com", email):
+        raise HTTPException(status_code=422, detail="Faqat to'g'ri Gmail manzilini kiriting")
+    existing_user = db.scalar(select(User).where(func.lower(User.email) == email))
+    if existing_user and admin_access(existing_user, db):
+        raise HTTPException(status_code=409, detail="Bu foydalanuvchi allaqachon Admin")
     pending = db.scalar(select(AdminInvite).where(
         AdminInvite.active.is_(True),
         AdminInvite.used_by.is_(None),
-        AdminInvite.target_phone == phone,
         AdminInvite.target_email == email,
     ))
     if pending:
@@ -679,7 +668,7 @@ def create_admin_invite(
     invite = AdminInvite(
         code_hash=invite_hash(code),
         created_by=user.id,
-        target_phone=phone,
+        target_phone="",
         target_email=email,
         expires_at=utcnow() + timedelta(hours=1),
         active=True,
@@ -745,8 +734,8 @@ def redeem_admin_invite(
         invite.active = False
         db.commit()
         raise HTTPException(status_code=410, detail="Kodning amal qilish muddati tugagan")
-    if user.phone != invite.target_phone or (user.email or "").strip().lower() != invite.target_email:
-        raise HTTPException(status_code=403, detail="Bu kod boshqa telefon va Gmail manzili uchun yaratilgan")
+    if (user.email or "").strip().lower() != invite.target_email:
+        raise HTTPException(status_code=403, detail="Bu kod boshqa Gmail manzili uchun yaratilgan")
     invite.active = False
     invite.used_by = user.id
     invite.used_at = utcnow()

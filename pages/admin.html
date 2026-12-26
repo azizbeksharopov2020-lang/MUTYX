@@ -73,7 +73,7 @@ dialog::backdrop{background:#0b1b3380}
 <script>
 const API = window.YUKNOVA_API_URL, token = localStorage.getItem("mutx_token");
 const $ = id => document.getElementById(id);
-let me, myId, current = "home", renderId = 0;
+let me, myId, myEmail, current = "home", renderId = 0;
 
 async function api(path, method = "GET", body) {
   const r = await fetch(API + path, {method, headers: {"Content-Type": "application/json", Authorization: "Bearer " + token}, body: body && JSON.stringify(body)});
@@ -362,33 +362,42 @@ async function admins(box) {
   if (!isSuper()) return;
 
   const [list, invites, audit] = await Promise.all([api("/admin/managed-admins"), api("/admin/invites"), api("/admin/audit")]);
-  const phone = h("input", {placeholder: "+998901234567"});
   const email = h("input", {type: "email", placeholder: "Gmail manzili"});
-  box.append(h("h3", {}, "Admin taklif qilish"), card(h("div", {class: "row"}, phone, email, btn("Kod yaratish", async () => {
+  box.append(h("h3", {}, "Admin taklif qilish"), card(h("div", {class: "row"}, email, btn("Kod yaratish", async () => {
     try {
-      const x = await api("/admin/invites", "POST", {phone: phone.value.trim(), email: email.value.trim()});
+      const x = await api("/admin/invites", "POST", {email: email.value.trim()});
       modal(h("h3", {}, "Taklif kodi"), h("p", {style: "font-size:22px;letter-spacing:2px"}, x.code), muted("1 soat amal qiladi. Bu kod boshqa ko‘rsatilmaydi."));
       await render();
     } catch (e) { toast(e.message); }
   }))));
-  box.append(...invites.filter(i => i.status === "faol").map(i => card(h("div", {}, `${i.phone} · ${i.email}`), muted("Faol taklif · " + when(i.expires_at)),
+  box.append(...invites.filter(i => i.status === "faol").map(i => card(h("div", {}, i.email), muted("Faol taklif · " + when(i.expires_at)),
     btn("Bekor qilish", () => confirm("Kod bekor qilinsinmi?") && act(() => api("/admin/invites/" + i.id, "DELETE"), "Bekor qilindi"), "light"))));
   box.append(h("h3", {}, "Adminlar"), ...(list.length ? list.map(a => card(h("b", {}, a.full_name), muted(`${a.phone} · ${a.email}`),
     btn("Huquqini olib tashlash", () => confirm(a.full_name + " adminlikdan chiqarilsinmi?") && act(() => api("/admin/managed-admins/" + a.user_id, "DELETE"), "Huquq olib tashlandi"), "danger"))) : [empty("Boshqa admin yo‘q.")]));
   box.append(h("h3", {}, "Amallar jurnali"), ...(audit.length ? audit.map(a => card(h("b", {}, `${a.actor} · ${a.action}`), muted(`${when(a.created_at)}${a.target_user_id ? " · Foydalanuvchi ID " + a.target_user_id : ""} ${a.details}`))) : [empty("Jurnal bo‘sh.")]));
 }
 
-// Hali admin bo'lmaganlar uchun: taklif kodi yoki birinchi sozlash kaliti.
-function gate(message) {
-  const form = (label, path, field) => {
-    const input = h("input", {type: "password", placeholder: label, style: "width:100%"});
-    return card(input, h("p", {}, btn("Tasdiqlash", async () => {
-      try { await api(path, "POST", {[field]: input.value.trim()}); location.reload(); } catch (e) { toast(e.message); }
-    })));
+// Hali admin bo'lmaganlar uchun: bitta kod maydoni. Gmail server tomonida tekshiriladi.
+function gate(message, email) {
+  const input = h("input", {type: "password", placeholder: "Kod", autocomplete: "new-password", style: "width:100%"});
+  const submit = async () => {
+    const value = input.value.trim();
+    if (!value) return toast("Kodni kiriting");
+    try {
+      try {
+        // 16 belgili kod taklif kodi bo'lishi mumkin, aks holda sozlash kaliti.
+        if (value.length !== 16) throw null;
+        await api("/admin/invites/redeem", "POST", {code: value});
+      } catch (e) {
+        if (e && e.status !== 403) throw e;
+        await api("/setup/admin", "POST", {setup_key: value});
+      }
+      location.reload();
+    } catch (e) { toast(e.message); }
   };
+  input.onkeydown = e => { if (e.key === "Enter") submit(); };
   $("gate").replaceChildren(h("h1", {}, "Admin panel"), h("p", {}, message),
-    h("h3", {}, "Taklif kodi"), form("16 belgili kod", "/admin/invites/redeem", "code"),
-    h("h3", {}, "Birinchi sozlash"), form("Sozlash kaliti", "/setup/admin", "setup_key"),
+    card(muted("Gmail: " + (email || "biriktirilmagan")), input, h("p", {}, btn("Kirish", submit))),
     h("a", {href: "cabinet.html"}, "← Kabinetga qaytish"));
   $("gate").hidden = false;
 }
@@ -396,11 +405,12 @@ function gate(message) {
 (async function start() {
   if (!token) return location.replace("login.html");
   try {
-    myId = (await api("/me")).id;
+    const profile = await api("/me");
+    myId = profile.id; myEmail = profile.email;
     me = await api("/admin/me");
   } catch (e) {
     if (e.status === 401) return location.replace("login.html");
-    return gate(e.message);
+    return gate(e.message, myEmail);
   }
   $("app").hidden = false;
   window.onhashchange = () => { $("dialog").close(); render(); };
