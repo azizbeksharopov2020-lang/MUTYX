@@ -106,8 +106,32 @@ input{min-height:43px;padding:11px 13px!important;border-radius:11px!important;b
  #decisionModule iframe{min-height:1450px}
 }
 </style>
+ 
+<style id="adminCodeGateStyle">
+html,body{min-height:100%;background:#071a33!important}
+#adminCodeGate{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:22px;background:radial-gradient(circle at 50% 0%,#174c7e 0,#071a33 58%,#04101f 100%);color:#fff}
+#adminCodeGate .gate-card{width:min(100%,420px);padding:30px 24px;border:1px solid #7fcaff55;border-radius:22px;background:linear-gradient(145deg,#102d4f,#081b33);box-shadow:0 25px 80px #0009;text-align:center}
+#adminCodeGate .gate-logo{font-size:26px;font-weight:950;letter-spacing:1px;color:#fff;margin-bottom:8px}
+#adminCodeGate p{color:#c3d9ee;font-size:14px;margin:8px 0 20px}
+#adminCodeGate input{width:100%;height:54px;padding:12px 15px;background:#fff!important;color:#10243d!important;border:1px solid #75bfff!important;border-radius:12px!important;font-size:17px;letter-spacing:2px;text-align:center}
+#adminCodeGate button{width:100%;height:50px;margin:14px 0 0}
+#adminCodeGate .gate-error{min-height:22px;color:#ffb4b4;font-size:13px;margin-top:10px}
+body.admin-gate-locked>header,body.admin-gate-locked>main{visibility:hidden!important}
+</style>
 </head>
-<body><header class="unified-head"><b>YUKNOVA | YAGONA BOSHQARUV</b><nav><a href="#overview">Umumiy</a><a href="#loads">Yuklar</a><a href="#users">Foydalanuvchilar</a><a href="#financeModule">Moliya</a><a href="#decisionModule">Qarorlar</a><a href="cabinet.html">Kabinet</a></nav></header><main>
+<body class="admin-gate-locked">
+<div id="adminCodeGate" role="dialog" aria-modal="true" aria-labelledby="adminGateTitle">
+ <div class="gate-card">
+  <div class="gate-logo">🚚 YUKNOVA</div>
+  <h2 id="adminGateTitle">Admin paneliga kirish</h2>
+  <p>Davom etish uchun 32 belgili maxsus Admin kodini kiriting.</p>
+  <form id="adminGateForm">
+   <input id="adminGateInput" type="password" minlength="32" maxlength="32" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="32 belgili maxfiy kod" required>
+   <button id="adminGateSubmit" type="submit">Tasdiqlash va kirish</button>
+  </form>
+  <div class="gate-error" id="adminGateError"></div>
+ </div>
+</div><header class="unified-head"><b>YUKNOVA | YAGONA BOSHQARUV</b><nav><a href="#overview">Umumiy</a><a href="#loads">Yuklar</a><a href="#users">Foydalanuvchilar</a><a href="#financeModule">Moliya</a><a href="#decisionModule">Qarorlar</a><a href="cabinet.html">Kabinet</a></nav></header><main>
 <section class="card"><h2>YUKNOVA — Oddiy Admin boshqaruv paneli</h2><p id="status" class="muted">Tekshirilmoqda...</p><button id="reload">Yangilash</button><button id="logout">Chiqish</button></section>
 <section class="card" id="setupBox" hidden><h3>YUKNOVA Super Adminni yaratish</h3><p class="muted">Bu faqat YUKNOVA egasining serverda belgilangan telefon raqami va maxfiy kaliti bilan ishlaydi. Super Admin barcha boshqaruv huquqlariga ega bo‘ladi.</p><input id="setupKey" type="password" autocomplete="off" placeholder="Render’dagi ADMIN_SETUP_KEY maxfiy kaliti"><button id="setupAdmin" type="button">Super Adminni yaratish</button><p id="setupMessage" class="muted"></p></section>
 <section class="card" id="redeemBox" hidden><h3>Admin taklif kodini kiritish</h3><p class="muted">Sizga berilgan 16 belgili, bir martalik kodni kiriting.</p><input id="inviteCode" maxlength="16" autocomplete="off" placeholder="16 belgili maxsus kod"><button id="redeemInvite" type="button">Admin huquqini faollashtirish</button><p id="redeemMessage" class="muted"></p></section>
@@ -125,12 +149,12 @@ input{min-height:43px;padding:11px 13px!important;border-radius:11px!important;b
 <script>
 const API=window.YUKNOVA_API_URL;
 const token=localStorage.getItem("mutx_token");
-const adminPanelCode=prompt("YUKNOVA Admin paneli — maxsus kodni kiriting:")||"";
-if(adminPanelCode)sessionStorage.setItem("yn_admin_panel_code",adminPanelCode);
-const H={"Authorization":"Bearer "+token,"Content-Type":"application/json","X-Admin-Panel-Code":adminPanelCode};
+let adminPanelCode="";
+const H={"Authorization":"Bearer "+token,"Content-Type":"application/json"};
+function setAdminCode(code){adminPanelCode=code;H["X-Admin-Panel-Code"]=code;}
 const $=id=>document.getElementById(id);
 async function req(path,opt={}){
- const r=await fetch(API+path,{...opt,headers:{...H,...(opt.headers||{})}});
+ const r=await fetch(API+path,{...opt,headers:{...H,...(opt.headers||{}),"X-Admin-Panel-Code":adminPanelCode}});
  let d={};try{d=await r.json()}catch{}
  if(!r.ok){const e=new Error(d.detail||"Server xatosi "+r.status);e.status=r.status;throw e;}
  return d;
@@ -176,7 +200,7 @@ async function loadComplaints(){
 }
 async function init(){
  if(!token){location.href="login.html";return;}
- if(!adminPanelCode){$("status").textContent="Maxsus kod kiritilmadi. Admin panel ochilmadi.";return;}
+ if(!adminPanelCode){$("status").textContent="Admin kodi kiritilmadi.";return;}
  $("status").textContent="Admin vakolati tekshirilmoqda...";
  try{
   const a=await req("/admin/me");
@@ -265,6 +289,27 @@ $("redeemInvite").addEventListener("click",redeemAdminInvite);
 $("createInvite").addEventListener("click",createAdminInvite);
 $("reload").addEventListener("click",init);
 $("searchUsers").addEventListener("click",loadUsers);
-$("logout").addEventListener("click",()=>{localStorage.removeItem("mutx_token");location.href="login.html";});
-init();
+$("logout").addEventListener("click",()=>{sessionStorage.removeItem("yn_admin_panel_code");localStorage.removeItem("mutx_token");location.href="login.html";});
+$("adminGateForm").addEventListener("submit",async ev=>{
+ ev.preventDefault();
+ const code=$("adminGateInput").value;
+ const err=$("adminGateError"),btn=$("adminGateSubmit");
+ if(code.length!==32){err.textContent="Kod aynan 32 belgidan iborat bo‘lishi kerak.";return;}
+ btn.disabled=true;err.textContent="Kod tekshirilmoqda...";
+ setAdminCode(code);
+ try{
+  if(!token)throw new Error("Avval Gmail orqali tizimga kiring.");
+  await req("/admin/me");
+  sessionStorage.setItem("yn_admin_panel_code",code);
+  $("adminCodeGate").remove();
+  document.body.classList.remove("admin-gate-locked");
+  init();
+ }catch(e){
+  setAdminCode("");
+  err.textContent="Kod yoki admin ruxsati noto‘g‘ri. Qayta urinib ko‘ring.";
+  $("adminGateInput").value="";
+  $("adminGateInput").focus();
+ }finally{btn.disabled=false;}
+});
+$("adminGateInput").focus();
 </script></body></html>
