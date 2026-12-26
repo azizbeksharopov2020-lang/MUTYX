@@ -1,244 +1,412 @@
-<!DOCTYPE html>
-<html lang="uz"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>YUKNOVA — Admin panel</title>
-<style>:root{--blue:#176fd0;--ink:#17243b;--line:#e4ebf4;--bg:#f3f7fc}*{box-sizing:border-box;font-family:Inter,Arial,sans-serif}body{margin:0;background:var(--bg);color:var(--ink);line-height:1.55}header{background:#101d35;color:white;padding:17px 6%;display:flex;justify-content:space-between;align-items:center;box-shadow:0 8px 24px #0b1c3520}header a{color:#8dc5ff;text-decoration:none;font-weight:700}main{max-width:1050px;margin:28px auto;padding:0 16px}.card{background:white;padding:23px;border:1px solid var(--line);border-radius:16px;margin-bottom:18px;box-shadow:0 8px 25px #122b4b0a}h2,h3{margin:0 0 15px}button{padding:11px 16px;background:var(--blue);color:white;border:0;border-radius:9px;cursor:pointer;font-weight:750;margin:6px 5px 6px 0}button:hover{background:#105eae}input{padding:12px 13px;border:1px solid #ccd8e6;border-radius:9px;width:100%;margin:7px 0;background:#fbfdff}input:focus{outline:2px solid #176fd025;border-color:#176fd0}.muted{color:#64748b}.item{padding:14px 0;border-top:1px solid #e7edf5}.error{color:#b42318;white-space:pre-wrap}.ok{color:#087443}.checks{display:flex;gap:12px;flex-wrap:wrap}.checks label{margin:5px;display:flex;align-items:center;gap:6px}.checks input{width:auto}@media(max-width:600px){header{padding:15px 5%}main{margin:18px auto;padding:0 12px}.card{padding:18px;border-radius:14px}}
-/* YUKNOVA 3D PREMIUM UI */
-:root{--yn-navy:#071a33;--yn-blue:#1688ef;--yn-cyan:#28c8ff;--yn-green:#08b889;--yn-ink:#12243d;--yn-glass:rgba(255,255,255,.88)}
-body{background:radial-gradient(ellipse at 8% 0%,#dceeff 0,transparent 36%),radial-gradient(ellipse at 92% 18%,#d8f5ff 0,transparent 30%),linear-gradient(145deg,#eef5ff,#e6eef8 55%,#f7faff)!important;color:var(--yn-ink)}
-header{background:linear-gradient(120deg,#071a33,#123b68 65%,#0a2547)!important;color:#fff!important;box-shadow:0 8px 24px #061a3333,inset 0 1px #ffffff25!important;border-bottom:1px solid #42bfff66!important}
-.logo,header b{color:#fff!important;font-weight:950!important;letter-spacing:1px;text-shadow:0 2px 12px #31aaff55}
-.logo span{color:#39baff!important}
-main,.container{position:relative}
-.card,.login-box,.register-box,.panel,.welcome,.feature,.step,.price{background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(232,243,255,.94))!important;border:1px solid #ffffff!important;border-radius:22px!important;box-shadow:0 16px 34px #12365a18,0 5px 12px #1688ef12,inset 0 1px 0 #fff!important}
-button,.btn,input[type=submit]{background:linear-gradient(135deg,#1688ef,#0756b5)!important;color:#fff!important;border:1px solid #65caff!important;border-radius:13px!important;box-shadow:0 7px 0 #063d83,0 12px 22px #126fd044,inset 0 1px 0 #ffffff66!important;font-weight:800!important;transition:transform .18s,filter .18s!important}
-button:active,.btn:active,input[type=submit]:active{transform:translateY(4px)!important;box-shadow:0 3px 0 #063d83,0 7px 14px #126fd033!important}
-input,select,textarea{border:1px solid #c8d9eb!important;border-radius:12px!important;background:#fff!important;box-shadow:inset 0 2px 5px #173b5c0a!important}
-input:focus,select:focus,textarea:focus{outline:3px solid #25a9ff2b!important;border-color:#1688ef!important}
-a{transition:color .2s,transform .2s}
-@media(max-width:600px){.card,.login-box,.register-box,.panel,.welcome{border-radius:18px!important;box-shadow:0 12px 25px #12365a17!important}button,.btn{min-height:44px}}
-</style><style id="yuknova-advanced-3d">
-/* YUKNOVA advanced 3D surfaces */
-:root{--yn-depth:0 18px 36px rgba(5,28,57,.16),0 5px 0 rgba(10,65,116,.10),inset 0 1px 0 rgba(255,255,255,.9)}
-html{scroll-behavior:smooth}
-body{perspective:1200px}
-main,.container,.content,.dashboard{transform-style:preserve-3d}
-.card,.panel,.welcome,.login-box,.register-box,.feature,.step,.price,.portal-card{
-  transform-style:preserve-3d;
-  backface-visibility:hidden;
-  box-shadow:var(--yn-depth)!important;
-  transition:transform .28s cubic-bezier(.2,.75,.25,1),box-shadow .28s,filter .28s!important;
-}
-.card:hover,.panel:hover,.welcome:hover,.login-box:hover,.register-box:hover,.feature:hover,.step:hover,.price:hover{
-  transform:translateY(-5px) rotateX(1.2deg);
-  box-shadow:0 25px 44px rgba(5,28,57,.20),0 7px 0 rgba(10,65,116,.10),inset 0 1px 0 #fff!important;
-}
-button,.btn,a.button{transform-style:preserve-3d;transition:transform .2s,box-shadow .2s,filter .2s!important}
-button:hover,.btn:hover,a.button:hover{filter:brightness(1.07);transform:translateY(-2px)}
-input,select,textarea{transition:box-shadow .2s,border-color .2s,transform .2s!important}
-input:focus,select:focus,textarea:focus{box-shadow:0 0 0 4px rgba(22,136,239,.13),inset 0 2px 5px rgba(23,59,92,.06)!important}
-header{position:relative;isolation:isolate}
-header:after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(90deg,transparent,#55caff,transparent);opacity:.8;pointer-events:none}
-@media(hover:none){.card:hover,.panel:hover,.welcome:hover,.login-box:hover,.register-box:hover,.feature:hover,.step:hover,.price:hover{transform:none}}
-@media(max-width:600px){.card,.panel,.welcome,.login-box,.register-box,.feature,.step,.price{box-shadow:0 12px 26px rgba(5,28,57,.14),inset 0 1px 0 #fff!important}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
-
-<style id="yuknova-2d-design">
-/* YUKNOVA 2D design system: clean, lightweight, mobile-first */
-:root{--yn-blue:#2678df;--yn-navy:#102b4c;--yn-green:#12a879;--yn-paper:#f4f8fd;--yn-border:#e2eaf4}
-html{scroll-behavior:smooth}body{perspective:none!important;background-color:var(--yn-paper)}
-.card,.panel,.welcome,.login-box,.register-box,.feature,.step,.price,.portal-card,.hero-portal{transform: none!important;transform-style:flat!important;backface-visibility:visible!important;box-shadow:0 8px 24px rgba(18,55,94,.09)!important;border:1px solid var(--yn-border)}
-.card:hover,.panel:hover,.welcome:hover,.login-box:hover,.register-box:hover,.feature:hover,.step:hover,.price:hover{transform:translateY(-2px)!important;box-shadow:0 12px 28px rgba(18,55,94,.13)!important}
-button,.btn,a.button{transform:none!important;box-shadow:0 4px 12px rgba(23,87,151,.13)}
-button:hover,.btn:hover,a.button:hover{transform:translateY(-1px)!important}
-input,select,textarea{box-shadow:none!important;border:1px solid #d8e3ef!important}
-input:focus,select:focus,textarea:focus{outline:0;border-color:var(--yn-blue)!important;box-shadow:0 0 0 3px rgba(38,120,223,.12)!important}
-header{backdrop-filter:blur(8px)}
-@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
-</style>
-<style id="yuknova-admin-dashboard">
-:root{--ad-ink:#14243b;--ad-muted:#718198;--ad-line:#e5edf6;--ad-blue:#2479e8;--ad-navy:#0b1e38;--ad-bg:#f3f7fc}
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>YUKNOVA — Admin panel</title>
+<style>
+:root{--navy:#102b4c;--blue:#1769d2;--bg:#f3f6fb;--line:#e0e8f2;--ink:#172b45;--muted:#64758b;--red:#c33232}
 *{box-sizing:border-box}
-body{background:radial-gradient(circle at 4% 0%,#e0efff 0,transparent 28%),radial-gradient(circle at 96% 8%,#dff8f4 0,transparent 24%),var(--ad-bg)!important;color:var(--ad-ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
-header{position:sticky;top:0;z-index:20;min-height:72px;padding:14px clamp(16px,5vw,72px)!important;background:rgba(8,27,52,.96)!important;backdrop-filter:blur(16px);display:flex;gap:18px;align-items:center;justify-content:space-between;border:0!important}
-header b{font-size:15px;letter-spacing:1.5px;font-weight:900}
-header a{display:inline-flex;align-items:center;padding:9px 14px;border:1px solid #ffffff35;border-radius:11px;color:#d9efff!important;text-decoration:none;background:#ffffff0d}
-main{max-width:1240px!important;margin:30px auto 64px!important;padding:0 22px!important;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
-main>.card{margin:0!important;padding:24px!important;border:1px solid rgba(220,231,243,.95)!important;border-radius:20px!important;background:rgba(255,255,255,.94)!important;box-shadow:0 10px 30px rgba(20,52,89,.06)!important;min-width:0}
-main>.card:first-child{grid-column:1/-1;background:linear-gradient(120deg,#0b1e38,#123c69 68%,#11618b)!important;color:#fff!important;padding:28px!important;display:flex;align-items:center;justify-content:space-between;gap:20px}
-main>.card:first-child h2{font-size:clamp(22px,3vw,30px);letter-spacing:-.6px;margin:0 0 5px}
-main>.card:first-child p{margin:0;color:#c5d9ed!important;font-size:13px}
-main>.card:first-child button{margin:0 0 0 8px!important;background:#ffffff17!important;border:1px solid #ffffff40!important;box-shadow:none!important}
-main>.card h3{font-size:17px;letter-spacing:-.2px;margin:0 0 14px;color:#183451}
-main>.card .muted{color:var(--ad-muted)!important;font-size:13px}
-button{border-radius:11px!important;padding:10px 15px!important;font-size:13px!important;box-shadow:0 4px 10px #1c70c51a!important}
-input{min-height:43px;padding:11px 13px!important;border-radius:11px!important;background:#fbfdff!important}
-.item{padding:14px 0!important;border-top:1px solid var(--ad-line)!important;line-height:1.6}
-.item:first-child{border-top:0!important}
-#overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-#overview .item{border:1px solid var(--ad-line)!important;border-radius:15px;padding:15px!important;background:linear-gradient(145deg,#fff,#f7faff);min-width:0}
-#overview .item b{font-size:12px;color:#6b7d94}
-#overview .item strong{display:block;margin-top:6px;color:#176bc5;font-size:27px!important;letter-spacing:-1px}
-#loads,#users,#identityQueue,#complaints,#audit{max-height:560px;overflow:auto;padding-right:5px}
-#loads .item,#users .item,#complaints .item,#audit .item{padding:15px!important;margin:8px 0;border:1px solid var(--ad-line)!important;border-radius:13px;background:#fbfdff}
-#identityQueue .item{padding:16px!important;margin:10px 0;border:1px solid var(--ad-line)!important;border-radius:14px;background:#fbfdff}
-.error{color:#b42318!important}.ok{color:#07865d!important}
-.checks{gap:8px!important}.checks label{padding:8px 10px;border:1px solid var(--ad-line);border-radius:10px;background:#f8fbff;font-size:13px}
-.checks input{accent-color:var(--ad-blue)}
-@media(max-width:800px){main{grid-template-columns:1fr;margin:18px auto 40px!important;padding:0 14px!important;gap:14px}main>.card:first-child{grid-column:auto;align-items:flex-start;flex-direction:column}#overview{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:420px){main>.card{padding:17px!important}#overview{grid-template-columns:1fr 1fr}#overview .item strong{font-size:23px!important}header{min-height:62px}}
+body{margin:0;font:15px/1.5 system-ui,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+[hidden]{display:none!important}
+.app{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:100vh}
+aside{background:linear-gradient(180deg,#0b1f3a,#14406f);color:#fff;padding:18px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+aside b{display:block;font-size:20px;padding:0 10px 16px}
+nav button{display:flex;justify-content:space-between;width:100%;background:none;border:0;color:#d5e4f7;text-align:left;padding:11px 12px;border-radius:10px;margin:2px 0;font:inherit;cursor:pointer}
+nav button.active{background:var(--blue);color:#fff;font-weight:700}
+nav .count{background:#e5484d;color:#fff;border-radius:99px;padding:0 8px;font-size:12px}
+aside a{display:block;color:#a9c6e8;padding:14px 12px;text-decoration:none}
+main{padding:24px;max-width:1000px;width:100%}
+h1{margin:0 0 16px;font-size:24px}
+h3{margin:22px 0 8px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:12px;overflow-wrap:anywhere;box-shadow:0 4px 16px #153b600d}
+.card>.btn{margin-top:10px}
+main h3{font-size:16px;color:#34496a}
+.stat{transition:transform .15s,box-shadow .15s;border-left:4px solid var(--blue);margin:0}.stat:hover{transform:translateY(-2px);box-shadow:0 10px 24px #153b601f}
+.stat.hot{border-left-color:#e5484d;background:#fff7f7}.stat.hot strong{color:var(--red)}
+.short{display:none}.ico{font-size:18px;margin-right:9px}.label{display:flex;align-items:center}
+.avatar{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#dcebff;color:#1356b0;font-weight:700;margin-right:10px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.stat{cursor:pointer;text-align:left;font:inherit;color:inherit}
+.stat strong{display:block;font-size:30px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.between{justify-content:space-between}
+.muted{color:var(--muted);font-size:13px}
+.badge{display:inline-block;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:700;background:#e8edf4;color:#45566d}
+.badge.blue{background:#dcebff;color:#1356b0}.badge.amber{background:#fff0cc;color:#8a5a00}.badge.green{background:#d9f5e8;color:#0b6b47}.badge.red{background:#fde2e2;color:#a32020}
+input,select,textarea{font:inherit;padding:9px 11px;border:1px solid #c6d4e5;border-radius:10px;background:#fff;max-width:100%}
+textarea{width:100%;min-height:80px}
+.filters{margin-bottom:14px}.filters input{flex:1;min-width:180px}
+.btn{font:inherit;font-weight:600;padding:8px 14px;border-radius:10px;border:1px solid var(--blue);background:var(--blue);color:#fff;cursor:pointer}
+.btn.light{background:#fff;color:var(--blue)}
+.btn.danger{background:var(--red);border-color:var(--red)}
+.msg{padding:9px 12px;border-radius:12px;background:#eef3f9;margin:6px 0;max-width:85%;white-space:pre-wrap}
+.msg.mine{background:#dcebff;margin-left:auto}
+dialog{border:0;border-radius:16px;padding:20px;width:min(560px,94vw);max-height:88vh}
+dialog::backdrop{background:#0b1b3380}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:80px;background:var(--ink);color:#fff;padding:11px 18px;border-radius:10px;z-index:9;max-width:92vw}
+#gate{max-width:460px;margin:50px auto;padding:0 16px}
+@media(max-width:760px){
+ .app{display:block}
+ aside{position:fixed;top:auto;bottom:0;left:0;right:0;height:auto;padding:6px;z-index:5}
+ aside b,aside a{display:none}
+ nav{display:flex;overflow-x:auto;gap:4px}
+ nav button{flex:1 0 auto;width:auto;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;padding:7px 9px;position:relative}
+ nav button{flex:1 1 0;min-width:0;padding:7px 2px}nav .full{display:none}nav .short{display:inline}
+ nav .label{flex-direction:column}nav .ico{margin:0}
+ nav .count{position:absolute;top:0;right:6px}
+ main{padding:16px 14px 90px}
+}
 </style>
 </head>
-<body><header><b>YUKNOVA | ADMIN</b><a href="cabinet.html">Kabinetga qaytish</a><a href="admin-qarorlar.html">Admin kelishuvlari</a><a href="admin-tools.html">Moliya · Blok · Mijozlar</a></header><main>
-<section class="card"><h2>YUKNOVA — Oddiy Admin boshqaruv paneli</h2><p id="status" class="muted">Tekshirilmoqda...</p><button id="reload">Yangilash</button><button id="logout">Chiqish</button></section>
-<section class="card" id="setupBox" hidden><h3>YUKNOVA Super Adminni yaratish</h3><p class="muted">Bu faqat YUKNOVA egasining serverda belgilangan telefon raqami va maxfiy kaliti bilan ishlaydi. Super Admin barcha boshqaruv huquqlariga ega bo‘ladi.</p><input id="setupKey" type="password" autocomplete="off" placeholder="Render’dagi ADMIN_SETUP_KEY maxfiy kaliti"><button id="setupAdmin" type="button">Super Adminni yaratish</button><p id="setupMessage" class="muted"></p></section>
-<section class="card" id="redeemBox" hidden><h3>Admin taklif kodini kiritish</h3><p class="muted">Sizga berilgan 16 belgili, bir martalik kodni kiriting.</p><input id="inviteCode" maxlength="16" autocomplete="off" placeholder="16 belgili maxsus kod"><button id="redeemInvite" type="button">Admin huquqini faollashtirish</button><p id="redeemMessage" class="muted"></p></section>
-<section class="card" id="inviteManage" hidden><h3>Super Admin — Adminlarni boshqarish</h3><p class="muted">Admin bo‘lishni so‘ragan odamning YUKNOVA akkauntiga bog‘langan telefon raqami va Gmail manzilini kiriting. Har bir odamga alohida, bir martalik 16 belgili kod beriladi. Kod 1 soat amal qiladi.</p><label for="invitePhone"><b>Telefon raqami</b></label><input id="invitePhone" type="tel" inputmode="tel" placeholder="+998901234567" maxlength="13"><label for="inviteEmail"><b>Gmail manzili</b></label><input id="inviteEmail" type="email" placeholder="namuna@gmail.com" maxlength="254"><button id="createInvite" type="button">Admin ochish va maxsus kod yaratish</button><div id="newInvite" class="item" hidden></div><h3 style="margin-top:18px">Faol Adminlar</h3><div id="managedAdmins">Yuklanmoqda...</div><h3 style="margin-top:18px">Taklif kodlari</h3><div id="inviteList">Yuklanmoqda...</div></section>
-<section class="card"><h3>Platforma ko‘rsatkichlari</h3><div id="overview" class="checks">Yuklanmoqda...</div></section>
-<section class="card"><h3>Yuklar nazorati</h3><p class="muted">Oxirgi 200 ta yuk va ularning holati.</p><div id="loads">Yuklanmoqda...</div></section>
-<section class="card"><h3>Foydalanuvchilar</h3><input id="userSearch" placeholder="Ism, telefon yoki ID bo‘yicha qidirish"><button id="searchUsers">Qidirish</button><div id="users">Yuklanmoqda...</div></section>
-<section class="card"><h3>Shikoyatlar</h3><p class="muted">Faqat complaints.manage ruxsatiga ega adminlar ko‘ra oladi.</p><div id="complaints">Yuklanmoqda...</div></section>
+<body>
+<div id="gate" hidden></div>
+<div class="app" id="app" hidden>
+  <aside><b>YUKNOVA Admin</b><nav id="nav"></nav><a href="cabinet.html">← Kabinetga qaytish</a></aside>
+  <main><h1 id="title"></h1><div id="view"></div></main>
+</div>
+<dialog id="dialog"></dialog>
+<div id="toast" hidden></div>
 
-</main>  <script src="config.js"></script>
+<script src="config.js"></script>
 <script>
-const API=window.YUKNOVA_API_URL;
-const token=localStorage.getItem("mutx_token");
-const H={"Authorization":"Bearer "+token,"Content-Type":"application/json"};
-const $=id=>document.getElementById(id);
-async function req(path,opt={}){
- const r=await fetch(API+path,{...opt,headers:{...H,...(opt.headers||{})}});
- let d={};try{d=await r.json()}catch{}
- if(!r.ok){const e=new Error(d.detail||"Server xatosi "+r.status);e.status=r.status;throw e;}
- return d;
-}
-function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-async function loadOverview(){
- try{
-  const x=await req("/admin/overview");
-  $("overview").innerHTML=[
-   ["Foydalanuvchilar",x.users_total],["Jami yuklar",x.loads_total],
-   ["Yangi yuklar",x.loads_new],["Faol buyurtmalar",x.loads_active],
-   ["Ochiq shikoyatlar",x.complaints_open]
-  ].map(([k,v])=>'<div class="item"><b>'+esc(k)+'</b><br><strong>'+Number(v)+'</strong></div>').join("");
- }catch(e){$("overview").textContent=e.message;}
-}
-async function loadLoads(){
- try{
-  const rows=await req("/admin/loads");
-  $("loads").innerHTML=rows.map(x=>'<div class="item"><b>Yuk #'+x.id+' · '+esc(x.cargo)+'</b><br>'+
-   esc(x.from_city)+' → '+esc(x.to_city)+' · '+esc(x.transport)+' · '+Number(x.tonna)+' t<br>'+
-   '<span class="muted">Egasi: '+esc(x.owner)+' · Haydovchi: '+esc(x.driver||"hali biriktirilmagan")+
-   ' · Holat: '+esc(x.status)+' · Narx: '+Number(x.price).toLocaleString("uz-UZ")+' so‘m</span></div>'
-  ).join("")||"Yuklar hozircha yo‘q.";
- }catch(e){$("loads").textContent=e.message;}
-}
-async function loadUsers(){
- const root=$("users");root.textContent="Yuklanmoqda...";
- try{
-  const term=$("userSearch").value.trim();
-  const rows=await req("/admin/users"+(term?"?q="+encodeURIComponent(term):""));
-  root.innerHTML=rows.map(u=>'<div class="item"><b>'+esc(u.full_name)+'</b> · '+esc(u.phone)+'<br><span class="muted">ID: '+u.id+' | '+(u.roles||[]).map(esc).join(", ")+' | '+(u.verified?"Tasdiqlangan":"Tasdiqlanmagan")+'</span></div>').join("")||"Foydalanuvchilar yo‘q.";
- }catch(e){root.textContent=e.message;}
-}
-async function loadComplaints(){
- const root=$("complaints");root.textContent="Yuklanmoqda...";
- try{
-  const rows=await req("/admin/complaints");
-  root.innerHTML=rows.map(c=>'<div class="item"><b>Shikoyat #'+c.id+' · Yuk #'+c.load_id+'</b><br>'+esc(c.reason)+'<br><span class="muted">Holat: '+esc(c.status)+' | Murojaatchi ID: '+c.reporter_id+'</span>'+
-   (c.status==="open"?' <button type="button" data-complaint="'+c.id+'">Ko‘rib chiqish</button>':'<br>Qaror: '+esc(c.decision||"—")+' | Jarima: '+Number(c.penalty_amount||0).toLocaleString("uz-UZ")+' so‘m')+'</div>'
-  ).join("")||"Shikoyatlar yo‘q.";
-  root.querySelectorAll("[data-complaint]").forEach(b=>b.addEventListener("click",()=>decide(Number(b.dataset.complaint))));
- }catch(e){root.textContent=e.message;}
-}
-async function init(){
- if(!token){location.href="login.html";return;}
- $("status").textContent="Admin vakolati tekshirilmoqda...";
- try{
-  const a=await req("/admin/me");
-  $("setupBox").hidden=true;
-  $("redeemBox").hidden=true;
-  $("inviteManage").hidden=(a.role!=="superadmin");
-  if(a.role==="superadmin") await loadInviteManager();
-  $("status").className="ok";
-  $("status").textContent="Admin panel faol | Rol: "+a.role+" | Barcha asosiy boshqaruv ruxsatlari tekshirildi.";
-  await Promise.all([loadOverview(),loadLoads(),loadUsers(),loadComplaints()]);
- }catch(e){
-  if(e.status===403){
-   $("setupBox").hidden=false;
-   $("redeemBox").hidden=false;
-   $("inviteManage").hidden=true;
-   $("status").className="muted";
-   $("status").textContent="Admin huquqi yo‘q. Sizga berilgan taklif kodini kiriting yoki birinchi asosiy Adminni faollashtiring.";
-  }else{
-   $("status").className="error";
-   $("status").textContent=e.message;
+const API = window.YUKNOVA_API_URL, token = localStorage.getItem("mutx_token");
+const $ = id => document.getElementById(id);
+let me, myId, current = "home", renderId = 0;
+
+async function api(path, method = "GET", body) {
+  const r = await fetch(API + path, {method, headers: {"Content-Type": "application/json", Authorization: "Bearer " + token}, body: body && JSON.stringify(body)});
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const error = new Error(typeof d.detail === "string" ? d.detail : "Server xatosi: " + r.status);
+    error.status = r.status;
+    throw error;
   }
- }
-}
-async function activateAdmin(){
- const msg=$("setupMessage"),key=$("setupKey").value.trim();
- if(!key){msg.className="error";msg.textContent="Maxfiy kalitni kiriting.";return;}
- const btn=$("setupAdmin");btn.disabled=true;msg.textContent="Tekshirilmoqda...";
- try{
-  await req("/setup/admin",{method:"POST",body:JSON.stringify({setup_key:key})});
-  $("setupKey").value="";
-  msg.className="ok";msg.textContent="Admin faollashtirildi.";
-  await init();
- }catch(e){msg.className="error";msg.textContent=e.message;}
- finally{btn.disabled=false;}
+  return d;
 }
 
-async function redeemAdminInvite(){
- const msg=$("redeemMessage"),code=$("inviteCode").value.trim().toUpperCase();
- if(code.length!==16){msg.className="error";msg.textContent="Kod aynan 16 belgidan iborat bo‘lishi kerak.";return;}
- const btn=$("redeemInvite");btn.disabled=true;msg.textContent="Kod tekshirilmoqda...";
- try{
-  await req("/admin/invites/redeem",{method:"POST",body:JSON.stringify({code})});
-  $("inviteCode").value="";msg.className="ok";msg.textContent="Admin huquqi faollashtirildi.";
-  await init();
- }catch(e){msg.className="error";msg.textContent=e.message;}
- finally{btn.disabled=false;}
+// Matnlar faqat textContent orqali qo'yiladi (XSS'dan himoya).
+function h(tag, attrs = {}, ...children) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k.startsWith("on")) el[k] = v;
+    else if (v !== false && v != null) el.setAttribute(k, v === true ? "" : v);
+  }
+  el.append(...children.flat().filter(c => c !== null && c !== undefined && c !== false));
+  return el;
 }
-async function loadInviteManager(){
- try{
-  const [admins,invites]=await Promise.all([req("/admin/managed-admins"),req("/admin/invites")]);
-  $("managedAdmins").innerHTML=admins.map(x=>'<div class="item"><b>'+esc(x.full_name)+'</b><br>'+esc(x.phone)+' · '+esc(x.email||"Gmail kiritilmagan")+' · ID: '+x.user_id+' <button data-revoke-admin="'+x.user_id+'">Huquqni bekor qilish</button></div>').join("")||"Qo‘shimcha Adminlar yo‘q.";
-  $("managedAdmins").querySelectorAll("[data-revoke-admin]").forEach(b=>b.addEventListener("click",async()=>{if(!confirm("Bu Admin huquqini bekor qilasizmi?"))return;try{await req("/admin/managed-admins/"+b.dataset.revokeAdmin,{method:"DELETE"});await loadInviteManager();}catch(e){alert(e.message);}}));
-  $("inviteList").innerHTML=invites.map(x=>'<div class="item"><b>'+esc(x.phone)+'</b><br>'+esc(x.email)+' · '+esc(x.status)+' · Amal qilish muddati: '+esc(x.expires_at)+(x.status==="faol"?' <button data-revoke-invite="'+x.id+'">Bekor qilish</button>':'')+'</div>').join("")||"Taklif kodlari yo‘q.";
-  $("inviteList").querySelectorAll("[data-revoke-invite]").forEach(b=>b.addEventListener("click",async()=>{try{await req("/admin/invites/"+b.dataset.revokeInvite,{method:"DELETE"});await loadInviteManager();}catch(e){alert(e.message);}}));
- }catch(e){$("managedAdmins").textContent=e.message;}
+const btn = (label, onclick, cls = "") => h("button", {type: "button", class: "btn " + cls, onclick}, label);
+const card = (...c) => h("div", {class: "card"}, ...c);
+const badge = (text, color = "") => h("span", {class: "badge " + color}, text);
+const muted = (...c) => h("div", {class: "muted"}, ...c);
+const empty = text => card(muted(text));
+const money = n => Number(n || 0).toLocaleString("uz-UZ") + " so‘m";
+// Server vaqtni UTC'da saqlaydi; SQLite zona belgisini qaytarmaydi.
+const when = s => s ? new Date(/Z|[+-]\d\d:\d\d$/.test(s) ? s : s + "Z").toLocaleString("uz-UZ") : "—";
+
+function toast(text) {
+  $("toast").textContent = text;
+  $("toast").hidden = false;
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => $("toast").hidden = true, 3500);
 }
-async function createAdminInvite(){
- const btn=$("createInvite"),out=$("newInvite");
- const phone=$("invitePhone").value.trim(),email=$("inviteEmail").value.trim().toLowerCase();
- if(!/^\+998[0-9]{9}$/.test(phone)){alert("Telefon +998XXXXXXXXX formatida bo‘lsin.");return;}
- if(!/^[^\s@]+@gmail\.com$/i.test(email)){alert("To‘g‘ri Gmail manzilini kiriting.");return;}
- btn.disabled=true;out.hidden=false;out.textContent="Admin taklifi yaratilmoqda...";
- try{
-  const x=await req("/admin/invites",{method:"POST",body:JSON.stringify({phone,email})});
-  out.innerHTML='<b>'+esc(phone)+' · '+esc(email)+'</b><br><span>Maxsus kod: </span><strong style="letter-spacing:2px;font-size:19px">'+esc(x.code)+'</strong><br><span class="muted">1 soat amal qiladi. Faqat shu telefon va Gmail akkaunti bilan ishlaydi. Kodni egasiga yuboring.</span><br><button id="copyInvite">Kodni nusxalash</button>';
-  $("copyInvite").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(x.code);$("copyInvite").textContent="Nusxalandi";}catch(e){alert("Kodni qo‘lda nusxalang: "+x.code);}});
-  $("invitePhone").value="";$("inviteEmail").value="";
-  await loadInviteManager();
- }catch(e){out.textContent=e.message;}
- finally{btn.disabled=false;}
+async function act(fn, done) {
+  try { await fn(); if (done) toast(done); await render(); } catch (e) { toast(e.message); }
 }
-async function decide(id){
- const decision=prompt("Admin qarorini yozing (kamida 5 belgi):");
- if(!decision)return;
- const raw=prompt("Jarima miqdori (so‘m), jarima bo‘lmasa 0:","0");
- if(raw===null)return;
- const penalty=Number(raw);
- if(!Number.isInteger(penalty)||penalty<0){alert("Jarima miqdori noto‘g‘ri");return;}
- try{
-  await req("/admin/complaints/"+id+"/decision",{method:"POST",body:JSON.stringify({decision,penalty_amount:penalty,status:"resolved"})});
-  alert("Shikoyat ko‘rib chiqildi.");await init();
- }catch(e){alert(e.message);}
+function modal(...content) {
+  const d = $("dialog");
+  d.replaceChildren(...content.flat().filter(Boolean), h("div", {class: "row", style: "margin-top:14px"}, btn("Yopish", () => d.close(), "light")));
+  if (!d.open) d.showModal();
 }
-$("setupAdmin").addEventListener("click",activateAdmin);
-$("redeemInvite").addEventListener("click",redeemAdminInvite);
-$("createInvite").addEventListener("click",createAdminInvite);
-$("reload").addEventListener("click",init);
-$("searchUsers").addEventListener("click",loadUsers);
-$("logout").addEventListener("click",()=>{localStorage.removeItem("mutx_token");location.href="login.html";});
-init();
-</script></body></html>
+
+const STATUS = {new: ["Yangi", "blue"], pending: ["Tasdiq kutmoqda", "amber"], accepted: ["Tasdiqlangan", "green"], done: ["Yakunlangan", ""], cancelled: ["Bekor qilingan", "red"]};
+const status = s => badge(...(STATUS[s] || [s]));
+const TYPES = {fine: "Jarima", refund: "Qaytarim", permanent_block: "Doimiy blok", expense: "Xarajat", income: "Daromad", commission: "Komissiya"};
+const can = p => me.role === "superadmin" || me.permissions.includes(p);
+const isSuper = () => me.role === "superadmin";
+
+const PAGES = [
+  {id: "home", short: "Asosiy", icon: "🏠", name: "Bosh sahifa", show: () => true, render: home},
+  {id: "loads", short: "Yuklar", icon: "🚚", name: "Yuklar", show: () => can("loads.read"), render: loads},
+  {id: "users", short: "Odamlar", icon: "👥", name: "Foydalanuvchilar", show: () => can("users.read"), render: users},
+  {id: "requests", short: "Chat", icon: "💬", name: "Murojaatlar", show: () => true, render: requests},
+  {id: "finance", short: "Moliya", icon: "💰", name: "Moliya", show: isSuper, render: finance},
+  {id: "admins", short: "Admin", icon: "🛡️", name: "Adminlar", show: () => true, render: admins},
+];
+const badges = {};
+
+function drawNav() {
+  $("nav").replaceChildren(...PAGES.filter(p => p.show()).map(p =>
+    h("button", {type: "button", class: p.id === current ? "active" : "", onclick: () => go(p.id)},
+      h("span", {class: "label"}, h("span", {class: "ico"}, p.icon), h("span", {class: "full"}, p.name), h("span", {class: "short"}, p.short)), badges[p.id] ? h("span", {class: "count"}, String(badges[p.id])) : null)));
+}
+function go(id) { location.hash = id; }
+
+async function render() {
+  const page = PAGES.find(p => p.id === location.hash.slice(1) && p.show()) || PAGES[0];
+  current = page.id;
+  const mine = ++renderId;
+  $("title").textContent = page.name;
+  drawNav();
+  const box = h("div");
+  try { await page.render(box); } catch (e) { box.replaceChildren(empty(e.message)); }
+  if (mine === renderId) { $("view").replaceChildren(box); drawNav(); }
+}
+
+async function requestCounts() {
+  const [threads, complaints] = await Promise.all([
+    api("/admin/support/threads"), can("complaints.manage") ? api("/admin/complaints") : []]);
+  const unanswered = threads.filter(t => t.needs_reply).length;
+  const open = complaints.filter(c => c.status === "open").length;
+  badges.requests = unanswered + open;
+  return {threads, complaints, unanswered, open};
+}
+
+async function home(box) {
+  const [o, r, proposals] = await Promise.all([api("/admin/overview"), requestCounts(), api("/admin/proposals")]);
+  const waiting = proposals.filter(p => p.status === "pending" && p.proposer_id !== myId).length;
+  badges.admins = waiting;
+  const stat = (label, value, page) => h("button", {type: "button", class: "card stat" + (value && (page === "requests" || page === "admins") ? " hot" : ""), onclick: () => go(page)}, h("span", {class: "muted"}, label), h("strong", {}, String(value)));
+  box.append(
+    h("h3", {}, "Sizni kutayotgan ishlar"),
+    h("div", {class: "stats"},
+      stat("Javobsiz murojaatlar", r.unanswered, "requests"),
+      can("complaints.manage") && stat("Ochiq shikoyatlar", r.open, "requests"),
+      stat("Ovozingizni kutayotgan qarorlar", waiting, "admins")) ,
+    h("h3", {}, "Platforma"),
+    h("div", {class: "stats"},
+      stat("Foydalanuvchilar", o.users_total, "users"),
+      stat("Bugun qo‘shilgan", o.users_today, "users"),
+      stat("Jami yuklar", o.loads_total, "loads"),
+      stat("Yangi yuklar", o.loads_new, "loads"),
+      stat("Tasdiq kutayotgan", o.loads_pending, "loads"),
+      stat("Yo‘lda", o.loads_active, "loads")));
+}
+
+// Ro'yxat + qidiruv: filtr o'zgarganda faqat ro'yxat qayta chiziladi.
+function filtered(box, controls, rows, match, item) {
+  const list = h("div");
+  const draw = () => {
+    const found = rows.filter(match);
+    list.replaceChildren(...(found.length ? found.map(item) : [empty("Hech narsa topilmadi.")]));
+  };
+  controls.forEach(c => c.oninput = draw);
+  box.append(h("div", {class: "row filters"}, controls), list);
+  draw();
+}
+
+const filters = {loadText: "", loadStatus: "", userText: ""};
+
+async function loads(box) {
+  const rows = await api("/admin/loads");
+  const text = h("input", {placeholder: "Shahar, yuk yoki ism", value: filters.loadText});
+  const state = h("select", {}, h("option", {value: ""}, "Barcha holatlar"), Object.entries(STATUS).map(([k, v]) => h("option", {value: k}, v[0])));
+  state.value = filters.loadStatus;
+  filtered(box, [text, state], rows, x => {
+    filters.loadText = text.value; filters.loadStatus = state.value;
+    const hay = [x.id, x.cargo, x.from_city, x.to_city, x.owner, x.driver].join(" ").toLowerCase();
+    return (!state.value || x.status === state.value) && hay.includes(text.value.trim().toLowerCase());
+  }, x => card(
+    h("div", {class: "row between"}, h("b", {}, `#${x.id} · ${x.from_city} → ${x.to_city}`), status(x.status)),
+    h("div", {}, `${x.cargo} · ${x.tonna} t · ${x.transport} · ${x.price ? money(x.price) : "narx kelishiladi"}`),
+    muted(`Egasi: ${x.owner} · Haydovchi: ${x.driver || "—"}`),
+    btn("Batafsil", () => loadDetails(x), "light")));
+}
+
+function loadDetails(x) {
+  const person = (label, id, name) => h("p", {}, label + ": ",
+    id && can("users.read") ? btn(name, () => act(async () => userDetails(await findUser(id))), "light") : (name || "—"));
+  modal(h("h3", {}, `Yuk #${x.id}`), status(x.status),
+    h("p", {}, `${x.from_city} → ${x.to_city}`),
+    h("p", {}, `${x.cargo} · ${x.tonna} t · ${x.transport}`),
+    h("p", {}, "Tashish haqi: " + (x.price ? money(x.price) : "kelishiladi")),
+    x.note && h("p", {}, "Izoh: " + x.note),
+    person("Yuk egasi", x.owner_id, x.owner), person("Haydovchi", x.driver_id, x.driver),
+    muted("Joylangan: " + when(x.created_at)), muted("Qabul qilingan: " + when(x.accepted_at)));
+}
+
+async function findUser(id) {
+  const found = (await api("/admin/users?q=" + id)).find(u => u.id === id);
+  if (!found) throw new Error("Foydalanuvchi topilmadi");
+  return found;
+}
+
+async function users(box) {
+  const text = h("input", {placeholder: "Ism, telefon yoki ID", value: filters.userText});
+  const list = h("div");
+  let latest = 0, timer;
+  const search = async () => {
+    const mine = ++latest;
+    filters.userText = text.value;
+    try {
+      const rows = await api("/admin/users?q=" + encodeURIComponent(text.value.trim()));
+      if (mine !== latest) return;
+      list.replaceChildren(...(rows.length ? rows.map(u => card(
+        h("div", {class: "row between"}, h("span", {}, h("span", {class: "avatar"}, u.full_name.slice(0, 1).toUpperCase()), h("b", {}, u.full_name)),
+          h("span", {}, u.admin_role && badge(u.admin_role === "superadmin" ? "Super Admin" : "Admin", "blue"), " ", u.blocked && badge("Bloklangan", "red"))),
+        muted(`${u.phone} · ${u.roles.map(r => r === "driver" ? "haydovchi" : "yuk egasi").join(", ")} · ID ${u.id}`),
+        btn("Ochish", () => userDetails(u), "light"))) : [empty("Hech kim topilmadi.")]));
+    } catch (e) { list.replaceChildren(empty(e.message)); }
+  };
+  text.oninput = () => { clearTimeout(timer); timer = setTimeout(search, 300); };
+  box.append(h("div", {class: "row filters"}, text), list);
+  await search();
+}
+
+async function userDetails(u) {
+  const [all, complaints, blocks] = await Promise.all([
+    can("loads.read") ? api("/admin/loads") : [],
+    can("complaints.manage") ? api("/admin/complaints") : [],
+    can("users.manage") ? api("/admin/blocks") : []]);
+  const mine = all.filter(l => l.owner_id === u.id || l.driver_id === u.id);
+  const ids = new Set(mine.map(l => l.id));
+  const about = complaints.filter(c => c.reporter_id === u.id || ids.has(c.load_id));
+  const block = blocks.find(b => b.user_id === u.id && (!b.expires_at || new Date(/Z|\+/.test(b.expires_at) ? b.expires_at : b.expires_at + "Z") > new Date()));
+  const hours = h("select", {}, [["1", "1 soat"], ["24", "24 soat"], ["72", "3 kun"], ["168", "7 kun"], ["720", "30 kun"]].map(([v, t]) => h("option", {value: v}, t)));
+  hours.value = "24";
+  const reason = h("textarea", {placeholder: "Sabab (majburiy)"});
+  const done = async (fn, text) => { try { await fn(); $("dialog").close(); toast(text); await render(); } catch (e) { toast(e.message); } };
+  const needReason = min => { if (reason.value.trim().length >= min) return true; toast(`Sababni yozing (kamida ${min} belgi)`); return false; };
+  const blockable = can("users.manage") && u.id !== myId && u.admin_role !== "superadmin" && (!u.admin_role || isSuper());
+  modal(
+    h("h3", {}, u.full_name), muted(`${u.phone} · ID ${u.id} · ${when(u.created_at)} dan beri`),
+    h("p", {}, "Reyting: " + (u.rating ? `${u.rating} ★ (${u.rating_count} ta baho)` : "hali yo‘q")),
+    h("h3", {}, `Buyurtmalari (${mine.length})`),
+    mine.slice(0, 10).map(l => h("div", {class: "row between"}, h("span", {}, `#${l.id} ${l.from_city} → ${l.to_city}`), status(l.status))),
+    h("h3", {}, `Shikoyatlar (${about.length})`),
+    about.map(c => muted(`#${c.id} (yuk #${c.load_id}): ${c.reason}`)),
+    block && card(badge("Bloklangan", "red"), h("div", {}, block.reason), muted("Tugaydi: " + (block.expires_at ? when(block.expires_at) : "doimiy")),
+      btn("Blokdan chiqarish", () => confirm("Blokdan chiqarasizmi?") && done(() => api("/admin/blocks/" + block.id, "DELETE"), "Blok olib tashlandi"), "light")),
+    blockable && [h("h3", {}, "Bloklash"), reason, h("div", {class: "row"}, hours,
+      btn("Vaqtincha bloklash", () => needReason(3) && confirm(`${u.full_name} bloklansinmi?`) &&
+        done(() => api(`/admin/users/${u.id}/block`, "POST", {reason: reason.value.trim(), hours: Number(hours.value)}), "Bloklandi"), "danger"),
+      btn("Doimiy blokni taklif qilish", () => needReason(5) && confirm("Boshqa admin ovoziga yuborilsinmi?") &&
+        done(() => api("/admin/proposals", "POST", {action_type: "permanent_block", target_user_id: u.id, reason: reason.value.trim()}), "Taklif yuborildi"), "light"))]);
+}
+
+async function requests(box) {
+  const {threads, complaints} = await requestCounts();
+  box.append(h("h3", {}, "Mijoz murojaatlari"));
+  const sorted = [...threads].sort((a, b) => (b.needs_reply - a.needs_reply) || (b.status === "open") - (a.status === "open"));
+  box.append(...(sorted.length ? sorted.map(t => card(
+    h("div", {class: "row between"}, h("b", {}, t.subject),
+      t.status !== "open" ? badge("Yopilgan") : t.needs_reply ? badge("Javob kutmoqda", "amber") : badge("Javob berilgan", "green")),
+    muted(`${t.user_name} · ${when(t.updated_at)}`),
+    btn("Suhbatni ochish", () => chat(t).catch(e => toast(e.message)), "light"))) : [empty("Murojaatlar yo‘q.")]));
+  if (!can("complaints.manage")) return;
+  box.append(h("h3", {}, "Shikoyatlar"));
+  box.append(...(complaints.length ? complaints.map(complaintCard) : [empty("Shikoyatlar yo‘q.")]));
+}
+
+function complaintCard(c) {
+  const open = c.status === "open";
+  const decision = h("textarea", {placeholder: "Qaroringiz (kamida 5 belgi)"});
+  const penalty = h("input", {type: "number", min: "0", max: "100000000", placeholder: "Jarima (so‘m), ixtiyoriy"});
+  const decide = result => {
+    if (decision.value.trim().length < 5) return toast("Qarorni yozing (kamida 5 belgi)");
+    if (!confirm("Qaror saqlansinmi? Keyin o‘zgartirib bo‘lmaydi.")) return;
+    act(() => api(`/admin/complaints/${c.id}/decision`, "POST", {decision: decision.value.trim(), status: result, penalty_amount: result === "resolved" ? Number(penalty.value || 0) : 0}), "Qaror saqlandi");
+  };
+  return card(
+    h("div", {class: "row between"}, h("b", {}, `Shikoyat #${c.id} · Yuk #${c.load_id}`),
+      open ? badge("Ochiq", "amber") : c.status === "resolved" ? badge("Hal qilingan", "green") : badge("Rad etilgan", "red")),
+    h("div", {}, c.reason), muted(`Yuborgan: ID ${c.reporter_id} · ${when(c.created_at)}`),
+    open ? [decision, h("div", {class: "row"}, penalty, btn("Hal qilish", () => decide("resolved")), btn("Rad etish", () => decide("rejected"), "light"))]
+         : muted(`Qaror: ${c.decision} · Jarima: ${money(c.penalty_amount)}`));
+}
+
+async function chat(thread) {
+  const rows = await api(`/support/threads/${thread.id}/messages`);
+  const reply = h("textarea", {placeholder: "Javobingiz..."});
+  const send = btn("Yuborish", async () => {
+    if (!reply.value.trim()) return;
+    send.disabled = true;
+    try { await api(`/support/threads/${thread.id}/messages`, "POST", {body: reply.value.trim()}); await chat(thread); await render(); }
+    catch (e) { toast(e.message); send.disabled = false; }
+  });
+  modal(h("h3", {}, thread.subject), muted(thread.user_name),
+    rows.map(m => h("div", {class: "msg" + (m.sender_id !== thread.user_id ? " mine" : "")}, m.body, muted(when(m.created_at)))),
+    thread.status === "open" && [reply, h("div", {class: "row"}, send, btn("Murojaatni yopish", async () => {
+      if (!confirm("Murojaat yopilsinmi?")) return;
+      try { await api(`/admin/support/threads/${thread.id}/close`, "POST"); $("dialog").close(); await render(); } catch (e) { toast(e.message); }
+    }, "light"))]);
+}
+
+async function finance(box) {
+  const data = await api("/admin/finance");
+  const t = data.totals;
+  box.append(h("div", {class: "stats"}, [["Daromad", t.income], ["Komissiya", t.commission], ["Jarima", t.fine], ["Xarajat", t.expense], ["Qaytarim", t.refund], ["Sof natija", t.net]]
+    .map(([k, v]) => card(muted(k), h("b", {}, money(v))))));
+  const type = h("select", {}, ["income", "commission", "expense", "fine", "refund"].map(k => h("option", {value: k}, TYPES[k])));
+  const amount = h("input", {type: "number", min: "1", placeholder: "Summa"});
+  const note = h("input", {placeholder: "Izoh (kamida 3 belgi)"});
+  box.append(h("h3", {}, "Yangi yozuv"), card(h("div", {class: "row"}, type, amount, note, btn("Qo‘shish", () => {
+    if (!(Number(amount.value) > 0) || note.value.trim().length < 3) return toast("Summa va izohni kiriting");
+    act(() => api("/admin/finance", "POST", {entry_type: type.value, amount: Number(amount.value), note: note.value.trim()}), "Yozuv qo‘shildi");
+  }))), h("h3", {}, "Tarix"));
+  box.append(...(data.entries.length ? data.entries.map(e => card(h("b", {}, `${TYPES[e.type] || e.type} · ${money(e.amount)}`), h("div", {}, e.note), muted(`${when(e.created_at)} · Admin ID ${e.created_by}`))) : [empty("Hozircha yozuv yo‘q.")]));
+}
+
+async function admins(box) {
+  const proposals = await api("/admin/proposals");
+  badges.admins = proposals.filter(p => p.status === "pending" && p.proposer_id !== myId).length;
+  const vote = (p, decision) => confirm(decision === "approve" ? "Tasdiqlaysizmi?" : "Rad etasizmi?") &&
+    act(() => api(`/admin/proposals/${p.id}/vote`, "POST", {decision}), "Ovoz qabul qilindi");
+  box.append(h("h3", {}, "Ovozga qo‘yilgan qarorlar"));
+  box.append(...(proposals.length ? proposals.map(p => card(
+    h("div", {class: "row between"}, h("b", {}, `${TYPES[p.type] || p.type}${p.amount ? " · " + money(p.amount) : ""}`),
+      p.status === "pending" ? badge("Kutilmoqda", "amber") : p.status === "approved" ? badge("Tasdiqlangan", "green") : badge("Rad etilgan", "red")),
+    h("div", {}, p.reason), muted(`Taklifchi ID ${p.proposer_id}${p.target_user_id ? " · Foydalanuvchi ID " + p.target_user_id : ""}`),
+    p.status === "pending" && p.proposer_id !== myId && h("div", {class: "row"}, btn("Tasdiqlash", () => vote(p, "approve")), btn("Rad etish", () => vote(p, "reject"), "light")))) : [empty("Qarorlar yo‘q.")]));
+  if (!isSuper()) return;
+
+  const [list, invites, audit] = await Promise.all([api("/admin/managed-admins"), api("/admin/invites"), api("/admin/audit")]);
+  const phone = h("input", {placeholder: "+998901234567"});
+  const email = h("input", {type: "email", placeholder: "Gmail manzili"});
+  box.append(h("h3", {}, "Admin taklif qilish"), card(h("div", {class: "row"}, phone, email, btn("Kod yaratish", async () => {
+    try {
+      const x = await api("/admin/invites", "POST", {phone: phone.value.trim(), email: email.value.trim()});
+      modal(h("h3", {}, "Taklif kodi"), h("p", {style: "font-size:22px;letter-spacing:2px"}, x.code), muted("1 soat amal qiladi. Bu kod boshqa ko‘rsatilmaydi."));
+      await render();
+    } catch (e) { toast(e.message); }
+  }))));
+  box.append(...invites.filter(i => i.status === "faol").map(i => card(h("div", {}, `${i.phone} · ${i.email}`), muted("Faol taklif · " + when(i.expires_at)),
+    btn("Bekor qilish", () => confirm("Kod bekor qilinsinmi?") && act(() => api("/admin/invites/" + i.id, "DELETE"), "Bekor qilindi"), "light"))));
+  box.append(h("h3", {}, "Adminlar"), ...(list.length ? list.map(a => card(h("b", {}, a.full_name), muted(`${a.phone} · ${a.email}`),
+    btn("Huquqini olib tashlash", () => confirm(a.full_name + " adminlikdan chiqarilsinmi?") && act(() => api("/admin/managed-admins/" + a.user_id, "DELETE"), "Huquq olib tashlandi"), "danger"))) : [empty("Boshqa admin yo‘q.")]));
+  box.append(h("h3", {}, "Amallar jurnali"), ...(audit.length ? audit.map(a => card(h("b", {}, `${a.actor} · ${a.action}`), muted(`${when(a.created_at)}${a.target_user_id ? " · Foydalanuvchi ID " + a.target_user_id : ""} ${a.details}`))) : [empty("Jurnal bo‘sh.")]));
+}
+
+// Hali admin bo'lmaganlar uchun: taklif kodi yoki birinchi sozlash kaliti.
+function gate(message) {
+  const form = (label, path, field) => {
+    const input = h("input", {type: "password", placeholder: label, style: "width:100%"});
+    return card(input, h("p", {}, btn("Tasdiqlash", async () => {
+      try { await api(path, "POST", {[field]: input.value.trim()}); location.reload(); } catch (e) { toast(e.message); }
+    })));
+  };
+  $("gate").replaceChildren(h("h1", {}, "Admin panel"), h("p", {}, message),
+    h("h3", {}, "Taklif kodi"), form("16 belgili kod", "/admin/invites/redeem", "code"),
+    h("h3", {}, "Birinchi sozlash"), form("Sozlash kaliti", "/setup/admin", "setup_key"),
+    h("a", {href: "cabinet.html"}, "← Kabinetga qaytish"));
+  $("gate").hidden = false;
+}
+
+(async function start() {
+  if (!token) return location.replace("login.html");
+  try {
+    myId = (await api("/me")).id;
+    me = await api("/admin/me");
+  } catch (e) {
+    if (e.status === 401) return location.replace("login.html");
+    return gate(e.message);
+  }
+  $("app").hidden = false;
+  window.onhashchange = () => { $("dialog").close(); render(); };
+  requestCounts().then(drawNav).catch(() => {});
+  await render();
+})();
+</script>
+</body>
+</html>
