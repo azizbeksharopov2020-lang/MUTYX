@@ -408,14 +408,11 @@ def admin_access(user: User, db: Session) -> Optional[AdminAccess]:
 
 
 def require_admin(user: User, db: Session, permission: Optional[str] = None) -> AdminAccess:
+    # YUKNOVA yagona admin siyosati: faqat bitta egasi — superadmin.
+    # Oddiy admin roli yoki eski taklif orqali berilgan huquqlar qabul qilinmaydi.
     access = admin_access(user, db)
-    if access is None:
-        raise HTTPException(status_code=403, detail="Admin ruxsati talab qilinadi")
-    if access.role == "superadmin":
-        return access
-    permissions = [p for p in access.permissions.split(",") if p]
-    if permission and permission not in permissions:
-        raise HTTPException(status_code=403, detail="Bu amal uchun ruxsatingiz yo'q")
+    if access is None or access.role != "superadmin":
+        raise HTTPException(status_code=403, detail="YUKNOVA boshqaruv paneliga faqat yagona Super Admin kira oladi")
     return access
 
 
@@ -634,48 +631,7 @@ def create_admin_invite(
     user: User = Depends(current_user),
     db: Session = Depends(get_db),
 ):
-    access = require_admin(user, db)
-    if access.role != "superadmin":
-        raise HTTPException(status_code=403, detail="Admin kodini faqat asosiy Admin yaratadi")
-    phone = data.phone.strip()
-    email = data.email.strip().lower()
-    if not PHONE_RE.fullmatch(phone):
-        raise HTTPException(status_code=422, detail="Telefon +998XXXXXXXXX formatida bo‘lishi kerak")
-    if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email):
-        raise HTTPException(status_code=422, detail="Gmail manzili noto‘g‘ri")
-    if not email.endswith("@gmail.com"):
-        raise HTTPException(status_code=422, detail="Faqat Gmail manzilini kiriting")
-    existing_user = db.scalar(select(User).where(or_(User.phone == phone, func.lower(User.email) == email)))
-    if existing_user:
-        if existing_user.phone != phone or (existing_user.email or "").lower() != email:
-            raise HTTPException(status_code=409, detail="Bu telefon yoki Gmail boshqa akkauntga biriktirilgan")
-        existing_access = admin_access(existing_user, db)
-        if existing_access and existing_access.active:
-            raise HTTPException(status_code=409, detail="Bu foydalanuvchi allaqachon Admin")
-    pending = db.scalar(select(AdminInvite).where(
-        AdminInvite.active.is_(True),
-        AdminInvite.used_by.is_(None),
-        AdminInvite.target_phone == phone,
-        AdminInvite.target_email == email,
-    ))
-    if pending:
-        raise HTTPException(status_code=409, detail="Bu odam uchun hali faol taklif kodi mavjud")
-    alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-    code = "".join(secrets.choice(alphabet) for _ in range(16))
-    invite = AdminInvite(
-        code_hash=invite_hash(code),
-        created_by=user.id,
-        target_phone=phone,
-        target_email=email,
-        expires_at=utcnow() + timedelta(hours=1),
-        active=True,
-    )
-    db.add(invite)
-    db.add(AdminAudit(actor_id=user.id, action="admin_invite_created", details="1 soatlik taklif kodi"))
-    db.commit()
-    db.refresh(invite)
-    return {"success": True, "id": invite.id, "code": code, "expires_at": invite.expires_at.isoformat()}
-
+    raise HTTPException(status_code=403, detail="YUKNOVA’da boshqa admin tayinlash o‘chirilgan. Faqat bitta Super Admin mavjud.")
 
 @app.get("/admin/invites")
 def list_admin_invites(
@@ -719,37 +675,7 @@ def redeem_admin_invite(
     user: User = Depends(current_user),
     db: Session = Depends(get_db),
 ):
-    existing = admin_access(user, db)
-    if existing and existing.active:
-        raise HTTPException(status_code=409, detail="Sizda Admin huquqi allaqachon mavjud")
-    code = data.code.strip().upper()
-    invite = db.scalar(select(AdminInvite).where(AdminInvite.code_hash == invite_hash(code)))
-    if invite is None or not invite.active or invite.used_by is not None:
-        raise HTTPException(status_code=403, detail="Kod noto'g'ri yoki ishlatilgan")
-    expiry = invite.expires_at if invite.expires_at.tzinfo else invite.expires_at.replace(tzinfo=timezone.utc)
-    if expiry < utcnow():
-        invite.active = False
-        db.commit()
-        raise HTTPException(status_code=410, detail="Kodning amal qilish muddati tugagan")
-    if user.phone != invite.target_phone or (user.email or "").strip().lower() != invite.target_email:
-        raise HTTPException(status_code=403, detail="Bu kod boshqa telefon va Gmail manzili uchun yaratilgan")
-    invite.active = False
-    invite.used_by = user.id
-    invite.used_at = utcnow()
-    granted = ALLOWED_ADMIN_PERMISSIONS - {"finance.read"}  # moliya faqat Super Admin uchun
-    permissions = ",".join(sorted(granted))
-    if existing is None:
-        existing = AdminAccess(user_id=user.id, role="admin", permissions=permissions, active=True, created_by=invite.created_by)
-        db.add(existing)
-    else:
-        existing.role = "admin"
-        existing.permissions = permissions
-        existing.active = True
-        existing.created_by = invite.created_by
-    db.add(AdminAudit(actor_id=invite.created_by, action="admin_invite_used", target_user_id=user.id, details=f"Taklif #{invite.id}"))
-    db.commit()
-    return {"success": True, "role": "admin", "permissions": sorted(granted)}
-
+    raise HTTPException(status_code=403, detail="YUKNOVA’da admin taklif kodlari o‘chirilgan. Faqat yagona Super Admin boshqaradi.")
 
 @app.get("/admin/managed-admins")
 def managed_admins(user: User = Depends(current_user), db: Session = Depends(get_db)):
