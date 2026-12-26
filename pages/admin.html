@@ -87,8 +87,27 @@ input{min-height:43px;padding:11px 13px!important;border-radius:11px!important;b
 @media(max-width:800px){main{grid-template-columns:1fr;margin:18px auto 40px!important;padding:0 14px!important;gap:14px}main>.card:first-child{grid-column:auto;align-items:flex-start;flex-direction:column}#overview{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){main>.card{padding:17px!important}#overview{grid-template-columns:1fr 1fr}#overview .item strong{font-size:23px!important}header{min-height:62px}}
 </style>
+
+<style id="yuknova-unified-admin">
+.unified-head{position:sticky;top:0;z-index:1000;gap:14px;flex-wrap:wrap}
+.unified-head nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.unified-head nav a{color:#d9edff;text-decoration:none;padding:8px 10px;border:1px solid #ffffff30;border-radius:10px;font-size:13px}
+.unified-module{scroll-margin-top:90px}
+.unified-module iframe{display:block;width:100%;border:0;border-radius:14px;min-height:900px;background:#f3f7fc}
+#financeModule iframe{min-height:1450px}
+#decisionModule iframe{min-height:1050px}
+@media(max-width:700px){
+ .unified-head{align-items:flex-start;flex-direction:column;padding:12px 4%}
+ .unified-head nav{width:100%;overflow-x:auto;flex-wrap:nowrap;padding-bottom:4px}
+ .unified-head nav a{white-space:nowrap;font-size:12px}
+ .unified-module{padding:12px!important}
+ .unified-module iframe{min-height:1250px}
+ #financeModule iframe{min-height:1900px}
+ #decisionModule iframe{min-height:1450px}
+}
+</style>
 </head>
-<body><header><b>YUKNOVA | ADMIN</b><a href="cabinet.html">Kabinetga qaytish</a><a href="admin-qarorlar.html">Admin kelishuvlari</a><a href="admin-tools.html">Moliya · Blok · Mijozlar</a></header><main>
+<body><header class="unified-head"><b>YUKNOVA | YAGONA BOSHQARUV</b><nav><a href="#overview">Umumiy</a><a href="#loads">Yuklar</a><a href="#users">Foydalanuvchilar</a><a href="#financeModule">Moliya</a><a href="#decisionModule">Qarorlar</a><a href="cabinet.html">Kabinet</a></nav></header><main>
 <section class="card"><h2>YUKNOVA — Oddiy Admin boshqaruv paneli</h2><p id="status" class="muted">Tekshirilmoqda...</p><button id="reload">Yangilash</button><button id="logout">Chiqish</button></section>
 <section class="card" id="setupBox" hidden><h3>YUKNOVA Super Adminni yaratish</h3><p class="muted">Bu faqat YUKNOVA egasining serverda belgilangan telefon raqami va maxfiy kaliti bilan ishlaydi. Super Admin barcha boshqaruv huquqlariga ega bo‘ladi.</p><input id="setupKey" type="password" autocomplete="off" placeholder="Render’dagi ADMIN_SETUP_KEY maxfiy kaliti"><button id="setupAdmin" type="button">Super Adminni yaratish</button><p id="setupMessage" class="muted"></p></section>
 <section class="card" id="redeemBox" hidden><h3>Admin taklif kodini kiritish</h3><p class="muted">Sizga berilgan 16 belgili, bir martalik kodni kiriting.</p><input id="inviteCode" maxlength="16" autocomplete="off" placeholder="16 belgili maxsus kod"><button id="redeemInvite" type="button">Admin huquqini faollashtirish</button><p id="redeemMessage" class="muted"></p></section>
@@ -97,6 +116,10 @@ input{min-height:43px;padding:11px 13px!important;border-radius:11px!important;b
 <section class="card"><h3>Yuklar nazorati</h3><p class="muted">Oxirgi 200 ta yuk va ularning holati.</p><div id="loads">Yuklanmoqda...</div></section>
 <section class="card"><h3>Foydalanuvchilar</h3><input id="userSearch" placeholder="Ism, telefon yoki ID bo‘yicha qidirish"><button id="searchUsers">Qidirish</button><div id="users">Yuklanmoqda...</div></section>
 <section class="card"><h3>Shikoyatlar</h3><p class="muted">Faqat complaints.manage ruxsatiga ega adminlar ko‘ra oladi.</p><div id="complaints">Yuklanmoqda...</div></section>
+
+
+<section class="card unified-module" id="financeModule"><h2>Moliyaviy hisob, bloklash va mijozlar bilan aloqa</h2><p class="muted">Barcha adminlar ko‘rishi mumkin. Moliyaviy yozuvlarni o‘zgartirish huquqi server tomonidan faqat Super Admin uchun tekshiriladi.</p><iframe title="YUKNOVA moliya va operatsion boshqaruv" src="admin-tools.html" loading="lazy"></iframe></section>
+<section class="card unified-module" id="decisionModule"><h2>Adminlar kelishuvi va muhim qarorlar</h2><p class="muted">Muhim amallar bo‘yicha takliflar va tasdiqlar.</p><iframe title="YUKNOVA admin qarorlari" src="admin-qarorlar.html" loading="lazy"></iframe></section>
 
 </main>  <script src="config.js"></script>
 <script>
