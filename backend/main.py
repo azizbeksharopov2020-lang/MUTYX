@@ -405,9 +405,11 @@ def require_role(user: User, role: str) -> None:
 
 
 def admin_access(user: User, db: Session) -> Optional[AdminAccess]:
-    return db.scalar(
-        select(AdminAccess).where(AdminAccess.user_id == user.id, AdminAccess.active.is_(True))
-    )
+    # Yagona admin: Render'dagi ADMIN_EMAIL egasi. Bazadagi eski admin yozuvlari hisobga olinmaydi.
+    owner_email = os.getenv("ADMIN_EMAIL", "").strip().lower()
+    if not owner_email or (user.email or "").strip().lower() != owner_email:
+        return None
+    return AdminAccess(user_id=user.id, role="superadmin", permissions="*", active=True)
 
 
 def require_admin(user: User, db: Session, request: Request, permission: Optional[str] = None) -> AdminAccess:
@@ -534,7 +536,11 @@ def admin_me(request: Request, user: User = Depends(current_user), db: Session =
 @app.get("/admin/overview")
 def admin_overview(request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
     require_admin(user, db, request)
+    expire_pending_loads(db)
+    day_start = datetime.now(timezone(timedelta(hours=5))).replace(hour=0, minute=0, second=0, microsecond=0).astimezone(timezone.utc)
     return {
+        "users_today": db.scalar(select(func.count()).select_from(User).where(User.created_at >= day_start)) or 0,
+        "loads_pending": db.scalar(select(func.count()).select_from(Load).where(Load.status == "pending")) or 0,
         "users_total": db.scalar(select(func.count()).select_from(User)) or 0,
         "loads_total": db.scalar(select(func.count()).select_from(Load)) or 0,
         "loads_new": db.scalar(select(func.count()).select_from(Load).where(Load.status == "new")) or 0,
@@ -546,6 +552,7 @@ def admin_overview(request: Request, user: User = Depends(current_user), db: Ses
 @app.get("/admin/loads")
 def admin_loads(request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
     require_admin(user, db, request, "loads.read")
+    expire_pending_loads(db)
     rows = db.scalars(select(Load).order_by(Load.id.desc()).limit(200))
     result = []
     for item in rows:
@@ -555,6 +562,8 @@ def admin_loads(request: Request, user: User = Depends(current_user), db: Sessio
             "id": item.id, "cargo": item.cargo, "tonna": item.tonna,
             "from_city": item.from_city, "to_city": item.to_city,
             "transport": item.transport, "price": item.price, "status": item.status,
+            "owner_id": item.owner_id, "driver_id": item.driver_id, "note": item.note,
+            "accepted_at": item.accepted_at.isoformat() if item.accepted_at else None,
             "owner": owner.full_name if owner else "Noma'lum",
             "driver": driver.full_name if driver else None,
             "created_at": item.created_at.isoformat() if item.created_at else None,
@@ -609,7 +618,11 @@ def admin_users(request: Request,
     if q and q.strip():
         term = "%" + q.strip().lower() + "%"
         stmt = stmt.where(or_(func.lower(User.full_name).like(term), User.phone.like("%" + q.strip() + "%"), User.id == (int(q) if q.isdigit() else -1)))
-    users = db.scalars(stmt.order_by(User.id.desc()).limit(200))
+    users = list(db.scalars(stmt.order_by(User.id.desc()).limit(200)))
+    ratings = {uid: (round(float(avg), 1), count) for uid, avg, count in db.execute(
+        select(Rating.rated_id, func.avg(Rating.score), func.count(Rating.id)).group_by(Rating.rated_id))}
+    blocked = set(db.scalars(select(UserBlock.user_id).where(
+        UserBlock.active.is_(True), or_(UserBlock.expires_at.is_(None), UserBlock.expires_at > utcnow()))))
     return [
         {
             "id": item.id,
@@ -617,6 +630,9 @@ def admin_users(request: Request,
             "phone": item.phone if access.role == "superadmin" else item.phone[:4] + "****" + item.phone[-2:],
             "roles": role_list(item),
             "verified": item.verified,
+            "rating": ratings.get(item.id, (None, 0))[0],
+            "rating_count": ratings.get(item.id, (None, 0))[1],
+            "blocked": item.id in blocked,
             "created_at": item.created_at.isoformat() if item.created_at else None,
             "admin_role": (
                 admin_access(item, db).role if admin_access(item, db) else None
@@ -1328,8 +1344,8 @@ def change_password(data: PasswordChangeIn, user: User = Depends(current_user), 
 
 
 @app.get("/me")
-def me(user: User = Depends(current_user)):
-    return user_public(user)
+def me(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    return {**user_public(user), "is_admin": admin_access(user, db) is not None}
 
 
 @app.get("/users/{user_id}")
@@ -1853,18 +1869,18 @@ def my_support_threads(user: User = Depends(current_user), db: Session = Depends
     return [{"id":x.id,"subject":x.subject,"status":x.status,"updated_at":x.updated_at.isoformat()} for x in rows]
 
 @app.get("/support/threads/{thread_id}/messages")
-def my_support_messages(thread_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def my_support_messages(request: Request, thread_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
     thread = db.get(SupportThread, thread_id)
-    access = admin_access(user, db)
+    access = admin_access(user, db) if request.state.admin_panel_code_ok else None
     if thread is None or (thread.user_id != user.id and access is None):
         raise HTTPException(status_code=404, detail="Murojaat topilmadi")
     rows = list(db.scalars(select(SupportMessage).where(SupportMessage.thread_id == thread_id).order_by(SupportMessage.id.asc())))
     return [{"id":x.id,"sender_id":x.sender_id,"body":x.body,"created_at":x.created_at.isoformat()} for x in rows]
 
 @app.post("/support/threads/{thread_id}/messages")
-def send_support_message(thread_id: int, data: SupportMessageIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def send_support_message(request: Request, thread_id: int, data: SupportMessageIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
     thread = db.get(SupportThread, thread_id)
-    access = admin_access(user, db)
+    access = admin_access(user, db) if request.state.admin_panel_code_ok else None
     if thread is None or (thread.user_id != user.id and access is None):
         raise HTTPException(status_code=404, detail="Murojaat topilmadi")
     if thread.status != "open": raise HTTPException(status_code=409, detail="Murojaat yopilgan")
@@ -1877,8 +1893,14 @@ def send_support_message(thread_id: int, data: SupportMessageIn, user: User = De
 def admin_support_threads(request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
     require_admin(user, db, request)
     rows = list(db.scalars(select(SupportThread).order_by(SupportThread.updated_at.desc()).limit(300)))
-    return [{"id":x.id,"user_id":x.user_id,"subject":x.subject,"status":x.status,
-             "updated_at":x.updated_at.isoformat()} for x in rows]
+    result = []
+    for x in rows:
+        owner = db.get(User, x.user_id)
+        last = db.scalar(select(SupportMessage).where(SupportMessage.thread_id == x.id).order_by(SupportMessage.id.desc()).limit(1))
+        result.append({"id": x.id, "user_id": x.user_id, "user_name": owner.full_name if owner else "Noma'lum",
+                       "subject": x.subject, "status": x.status, "updated_at": x.updated_at.isoformat(),
+                       "needs_reply": bool(x.status == "open" and last and last.sender_id == x.user_id)})
+    return result
 
 @app.post("/admin/support/threads/{thread_id}/close")
 def close_support_thread(request: Request, thread_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
