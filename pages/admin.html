@@ -300,6 +300,13 @@ $("adminGateForm").addEventListener("submit",async ev=>{
   document.body.classList.remove("admin-gate-locked");
   init();
  }catch(e){
+  // Kod to‘g‘ri, lekin Super Admin hali yaratilmagan: yaratish bo‘limi ochilsin.
+  if(String(e.message).includes("faqat yagona Super Admin")){
+   sessionStorage.setItem("yn_admin_panel_code",code);
+   $("adminCodeGate").remove();
+   document.body.classList.remove("admin-gate-locked");
+   init();return;
+  }
   setAdminCode("");
   err.textContent="Kod yoki admin ruxsati noto‘g‘ri. Qayta urinib ko‘ring.";
   $("adminGateInput").value="";
