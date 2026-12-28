@@ -414,7 +414,7 @@ def admin_access(user: User, db: Session) -> Optional[AdminAccess]:
 
 def require_admin(user: User, db: Session, request: Request, permission: Optional[str] = None) -> AdminAccess:
     # Kod faqat aynan shu so'rov sarlavhasidan tekshiriladi.
-    configured_code = os.getenv("ADMIN_PANEL_CODE", "")
+    configured_code = os.getenv("ADMIN_PANEL_CODE", "").strip()
     supplied_code = request.headers.get("X-Admin-Panel-Code", "")
     code_ok = (
         len(configured_code) == 32
@@ -423,10 +423,15 @@ def require_admin(user: User, db: Session, request: Request, permission: Optiona
         and getattr(request.state, "admin_panel_code_ok", False)
     )
     if not code_ok:
-        raise HTTPException(status_code=403, detail="Admin panel kodi noto‘g‘ri yoki kiritilmagan.")
+        if len(configured_code) != 32:
+            reason = "Serverda ADMIN_PANEL_CODE kiritilmagan yoki 32 belgi emas. Render'ni tekshiring."
+        else:
+            reason = "Kod serverdagi ADMIN_PANEL_CODE bilan mos emas."
+        raise HTTPException(status_code=403, detail=reason)
     access = admin_access(user, db)
     if access is None or access.role != "superadmin":
-        raise HTTPException(status_code=403, detail="YUKNOVA boshqaruv paneliga faqat yagona Super Admin kira oladi")
+        raise HTTPException(status_code=403, detail=("Kod to'g'ri, lekin bu Gmail ADMIN_EMAIL bilan mos emas."
+                                                     if os.getenv("ADMIN_EMAIL", "").strip() else "Serverda ADMIN_EMAIL kiritilmagan."))
     return access
 
 
@@ -497,7 +502,7 @@ if os.getenv("RENDER"):
 
 @app.middleware("http")
 async def security_headers(request, call_next):
-    configured_admin_code = os.getenv("ADMIN_PANEL_CODE", "")
+    configured_admin_code = os.getenv("ADMIN_PANEL_CODE", "").strip()
     supplied_admin_code = request.headers.get("X-Admin-Panel-Code", "")
     # Har bir HTTP so'rov uchun alohida server-side tekshiruv natijasi.
     request.state.admin_panel_code_ok = (

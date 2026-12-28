@@ -349,7 +349,7 @@ function gate() {
       window.onhashchange = () => { $("dialog").close(); render(); };
       requestCounts().then(drawNav).catch(() => {});
       await render();
-    } catch (e) { adminCode = ""; toast("Kod noto‘g‘ri yoki bu akkaunt admin emas"); }
+    } catch (e) { adminCode = ""; toast(e.message); }
   };
   input.onkeydown = e => { if (e.key === "Enter") submit(); };
   $("gate").replaceChildren(h("h1", {}, "Admin panel"),
